@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rancor Host — Canlı Sohbet</title>
+<link rel="icon" type="image/png" href="rancor-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -30,10 +31,11 @@
     box-shadow: 0 30px 80px rgba(0,0,0,.45);
   }
   .logo {
-    width: 74px; height: 74px; margin: 0 auto 14px; border-radius: 20px; display: grid; place-items: center;
-    font-size: 38px; background: linear-gradient(135deg, var(--accent), var(--accent2));
-    box-shadow: 0 10px 30px rgba(224,52,79,.45);
+    width: 150px; height: 150px; margin: -90px auto 14px; display: block; border-radius: 50%;
+    filter: drop-shadow(0 12px 30px rgba(74,144,210,.55)); animation: float 4s ease-in-out infinite;
   }
+  @keyframes float { 50% { transform: translateY(-6px); } }
+  .card { margin-top: 80px; }
   h1 { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -.5px; }
   h1 span { background: linear-gradient(90deg, #ff5a73, #b07cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .sub { color: var(--muted); margin: 6px 0 26px; }
@@ -57,7 +59,7 @@
     display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px;
     background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(14px);
   }
-  .top .logo { width: 42px; height: 42px; font-size: 22px; border-radius: 12px; margin: 0; box-shadow: none; }
+  .top .logo { width: 46px; height: 46px; margin: 0; animation: none; filter: none; }
   .top h2 { margin: 0; font-size: 18px; }
   .top small { color: var(--muted); }
   .spacer { flex: 1; }
@@ -90,7 +92,7 @@
 <!-- Giriş -->
 <section id="welcome">
   <div class="card">
-    <div class="logo">🦖</div>
+    <img class="logo" src="rancor-logo.png" alt="Rancor">
     <h1><span>Rancor Host</span></h1>
     <p class="sub">Hoş geldiniz! Bir takma ad seç ve sohbete katıl.</p>
     <form id="enterForm">
@@ -103,7 +105,7 @@
 <!-- Sohbet -->
 <section id="chatView" class="hidden">
   <div class="top">
-    <div class="logo">🦖</div>
+    <img class="logo" src="rancor-logo.png" alt="Rancor">
     <div>
       <h2>Rancor Host</h2>
       <small id="who"></small>
@@ -115,7 +117,7 @@
   <div id="ttsBar" class="tts-bar hidden">
     Ses: <select id="voice"></select>
     Hız: <input id="rate" type="range" min="0.6" max="1.6" step="0.1" value="1">
-    <label><input id="sayName" type="checkbox" checked> İsmi oku</label>
+    <label><input id="sayName" type="checkbox"> İsmi oku</label>
     <span class="chip" id="skip">⏭ Atla</span>
   </div>
   <div id="messages"><div class="sys">Sohbet başladı. Yazdıkların yayında görünecek 🎥</div></div>
@@ -200,8 +202,12 @@ function loadVoices() {
   const sel = $("voice"), prev = sel.value;
   sel.innerHTML = "";
   voices.forEach((v, i) => { const o = document.createElement("option"); o.value = i; o.textContent = `${v.name} (${v.lang})`; sel.append(o); });
-  const tr = voices.findIndex(v => (v.lang || "").toLowerCase().startsWith("tr"));
-  sel.value = prev || (tr >= 0 ? tr : 0);
+  // En doğal Türkçe sesi seç: Edge'deki "Online (Natural)" sesler > Google Türkçe > diğer Türkçe
+  const isTr = v => (v.lang || "").toLowerCase().startsWith("tr");
+  const score = v => !isTr(v) ? -1 : /natural|online/i.test(v.name) ? 3 : /google/i.test(v.name) ? 2 : 1;
+  let best = 0;
+  voices.forEach((v, i) => { if (score(v) > score(voices[best])) best = i; });
+  sel.value = prev || best;
 }
 if ("speechSynthesis" in window) { speechSynthesis.onvoiceschanged = loadVoices; loadVoices(); }
 
