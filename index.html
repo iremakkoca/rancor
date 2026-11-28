@@ -22,6 +22,7 @@
     background-attachment: fixed;
   }
   .hidden { display: none !important; }
+  button { font-family: inherit; }
 
   /* ---------- Giriş ---------- */
   #welcome { min-height: 100%; display: grid; place-items: center; padding: 110px 20px 30px; }
@@ -47,25 +48,27 @@
   .roles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .role {
     padding: 12px 4px 10px; border-radius: 14px; border: 2px solid var(--border); background: rgba(0,0,0,.3);
-    cursor: pointer; transition: transform .15s, border-color .2s, background .2s; color: var(--text); font: inherit;
+    cursor: pointer; transition: transform .15s, border-color .2s, background .2s; color: var(--text);
   }
   .role:hover { transform: translateY(-2px); }
   .role .ic { font-size: 28px; display: block; }
   .role .nm { font-size: 12px; font-weight: 600; margin-top: 4px; display: block; }
   .role.sel { border-color: var(--rc); background: color-mix(in srgb, var(--rc) 16%, rgba(0,0,0,.3)); box-shadow: 0 0 18px -4px var(--rc); }
+  #modPassWrap { margin-top: 10px; }
   .btn {
-    border: 0; border-radius: 12px; padding: 14px 22px; font: inherit; font-weight: 700; font-size: 16px; color: #fff;
+    border: 0; border-radius: 12px; padding: 14px 22px; font-weight: 700; font-size: 16px; color: #fff;
     cursor: pointer; background: linear-gradient(135deg, var(--red), #2f6fb5); transition: transform .1s, filter .2s;
   }
   .btn:hover { filter: brightness(1.12); }
   .btn:active { transform: scale(.97); }
-  .btn:disabled { opacity: .5; cursor: default; }
+  .btn:disabled { opacity: .5; cursor: default; filter: none; }
   #enterBtn { width: 100%; margin-top: 22px; }
+  .formerr { color: #ff7a8a; font-size: 13px; min-height: 18px; margin-top: 8px; }
 
   /* ---------- Sohbet ---------- */
-  #chatView { height: 100%; display: flex; flex-direction: column; max-width: 920px; margin: 0 auto; padding: 16px; gap: 12px; }
+  #chatView { height: 100%; display: flex; flex-direction: column; max-width: 920px; margin: 0 auto; padding: 16px; gap: 10px; }
   .top {
-    display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px;
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; flex-wrap: wrap;
     background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(14px);
   }
   .top img { width: 48px; height: 48px; }
@@ -74,17 +77,26 @@
   .spacer { flex: 1; }
   .chip {
     display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; cursor: pointer;
-    background: rgba(0,0,0,.3); border: 1px solid var(--border); font-size: 14px; user-select: none; color: var(--text); font-family: inherit;
+    background: rgba(0,0,0,.3); border: 1px solid var(--border); font-size: 14px; user-select: none; color: var(--text);
   }
+  .chip:disabled { opacity: .45; cursor: default; }
   .chip.on { border-color: #3ddc84; color: #3ddc84; }
+  .modbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: #8cc4ff;
+    padding: 8px 12px; border-radius: 12px; border: 1px dashed rgba(74,163,255,.5); background: rgba(74,163,255,.06); }
+  .modbar .chip { font-size: 12px; padding: 5px 10px; }
   #messages {
-    flex: 1; overflow-y: auto; padding: 16px; border-radius: 16px; background: rgba(0,0,0,.25);
-    border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;
+    flex: 1; overflow-y: auto; padding: 14px; border-radius: 16px; background: rgba(0,0,0,.25);
+    border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;
   }
-  .msg { padding: 10px 14px; border-radius: 12px; background: var(--panel); line-height: 1.5; word-wrap: break-word; animation: pop .25s ease-out; }
+  .msg { position: relative; padding: 8px 12px; border-radius: 12px; background: var(--panel); line-height: 1.5; word-wrap: break-word; animation: pop .25s ease-out; }
   .msg.me { background: rgba(74,144,210,.12); }
   .msg.hl { background: rgba(245,179,1,.12); border: 1px solid rgba(245,179,1,.45); }
+  .msg.kind-donate { background: linear-gradient(135deg, rgba(160,10,25,.25), rgba(25,70,140,.25)); border: 1px solid rgba(255,211,77,.5); }
   .msg.reading { outline: 2px solid #3ddc84; }
+  .modtools { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: none; gap: 4px; }
+  .msg:hover .modtools { display: flex; }
+  .modtools button { border: 1px solid var(--border); background: rgba(10,12,20,.95); color: var(--text); border-radius: 8px; padding: 3px 8px; cursor: pointer; font-size: 13px; }
+  .modtools button:hover { background: #2a2f45; }
   .sys { text-align: center; color: var(--muted); font-size: 13px; }
   @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -94,6 +106,7 @@
   .iconbtn { font-size: 20px; padding: 10px 12px; }
   .hl-toggle { display: flex; align-items: center; gap: 6px; color: #f5c84b; font-size: 14px; cursor: pointer; }
   #err { color: #ff7a8a; font-size: 13px; min-height: 18px; width: 100%; }
+  #muteBanner { padding: 10px 14px; border-radius: 12px; background: rgba(255,80,100,.12); border: 1px solid rgba(255,80,100,.5); color: #ffb3bd; text-align: center; }
   .panel {
     position: absolute; bottom: calc(100% + 8px); left: 0; right: 0; padding: 12px; border-radius: 16px;
     background: rgba(18,20,30,.97); border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(0,0,0,.5); z-index: 5;
@@ -102,15 +115,21 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
   .pick {
     height: 56px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,.04); cursor: pointer;
-    font-size: 28px; color: var(--text); font-family: inherit; transition: transform .12s, background .2s;
+    font-size: 28px; color: var(--text); transition: transform .12s, background .2s; display: grid; place-items: center;
   }
   .pick:hover { transform: scale(1.1); background: rgba(255,255,255,.1); }
   .pick.word { font-size: 18px; font-weight: 900; }
-  .fxgrid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-  .fxpick { height: auto; padding: 10px; font-size: 14px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .fxpick span { font-size: 28px; }
+  .pick img { width: 40px; height: 40px; object-fit: contain; }
+  .fxgrid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .fxpick { height: auto; padding: 10px; font-size: 14px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .fxpick span { font-size: 28px; line-height: 1; }
+  .fxpick img { width: 32px; height: 32px; }
+  .donrow { display: flex; gap: 8px; flex-wrap: wrap; }
+  .donrow .field { padding: 10px 12px; }
+  #donAmount { width: 120px; } #donCur { width: 90px; } #donText { flex: 1; min-width: 160px; }
   .tts-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
-  .tts-bar select { background: rgba(0,0,0,.35); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; font: inherit; max-width: 240px; }
+  .tts-bar select { background: rgba(0,0,0,.35); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; font: inherit; max-width: 260px; }
+  #voiceHint { color: #f5c84b; }
   @media (max-width: 520px) { .roles { grid-template-columns: repeat(3, 1fr); } }
 </style>
 </head>
@@ -127,7 +146,11 @@
       <input id="nick" class="field" placeholder="Takma adın" maxlength="24" autocomplete="off" required>
       <div class="label">ROLÜN</div>
       <div class="roles" id="roles"></div>
+      <div id="modPassWrap" class="hidden">
+        <input id="modPass" class="field" type="password" placeholder="Moderatör şifresi" autocomplete="off">
+      </div>
       <button id="enterBtn" class="btn">Sohbete Gir →</button>
+      <div id="enterErr" class="formerr"></div>
     </form>
   </div>
 </section>
@@ -144,20 +167,38 @@
     <button id="ttsChip" class="chip" title="Mesajları sırayla sesli okur">🔇 Sesli okuma kapalı</button>
     <button id="changeNick" class="chip">✏️ Profil</button>
   </div>
+  <div id="modBar" class="modbar hidden">
+    🔨 Moderatör araçları: mesajın üstüne gel → 🗑 sil / 🔇 5 dk sustur
+    <span class="spacer"></span>
+    <span id="mutedList"></span>
+    <button class="chip" id="clearBtn">🧹 Sohbeti temizle</button>
+  </div>
   <div id="ttsBar" class="tts-bar hidden">
     Ses: <select id="voice"></select>
     Hız: <input id="rate" type="range" min="0.6" max="1.6" step="0.1" value="1">
     <label><input id="sayName" type="checkbox" checked> "… demiş ki" diye oku</label>
     <button class="chip" id="skip">⏭ Atla</button>
+    <span id="voiceHint" class="hidden">⚠️ Bu tarayıcıda yapay zeka sesi yok. En iyi ses için siteyi <b>Microsoft Edge</b>'de aç.</span>
   </div>
   <div id="messages"><div class="sys">Sohbet başladı. Yazdıkların yayında görünecek 🎥</div></div>
-  <div class="composer">
+  <div id="muteBanner" class="hidden"></div>
+  <div class="composer" id="composer">
     <div id="stickerPanel" class="panel hidden"><h4>ÇIKARTMA GÖNDER</h4><div class="grid" id="stickerGrid"></div></div>
     <div id="fxPanel" class="panel hidden"><h4>EFEKT GÖNDER — yayın ekranında patlar 💥</h4><div class="grid fxgrid" id="fxGrid"></div></div>
+    <div id="donPanel" class="panel hidden">
+      <h4>BAĞIŞ GÖNDER 💸 — yayında büyük bağış uyarısı çıkar</h4>
+      <div class="donrow">
+        <input id="donAmount" class="field" type="number" min="1" max="1000000" placeholder="Miktar">
+        <select id="donCur" class="field"><option value="TL">₺ TL</option><option value="USD">$ USD</option><option value="EUR">€ EUR</option></select>
+        <input id="donText" class="field" maxlength="200" placeholder="Bağış mesajı (isteğe bağlı)">
+        <button type="button" class="btn" id="donSend">Gönder</button>
+      </div>
+    </div>
     <form id="sendForm">
       <input id="text" class="field" placeholder="Mesaj yaz..." maxlength="200" autocomplete="off">
       <button type="button" class="chip iconbtn" id="stickerBtn" title="Çıkartma">😀</button>
       <button type="button" class="chip iconbtn" id="fxBtn" title="Efekt">✨</button>
+      <button type="button" class="chip iconbtn" id="donBtn" title="Bağış">💸</button>
       <label class="hl-toggle"><input id="hl" type="checkbox"> ⭐ Öne çıkar</label>
       <button id="sendBtn" class="btn">Gönder</button>
       <div id="err"></div>
@@ -166,13 +207,22 @@
 </section>
 
 <script type="module">
-import { listen, sendMessage, renderMessage, playEffect, isNew, ROLES, STICKERS, EFFECTS, SHARED_CSS } from "./common.js";
+import {
+  listen, sendMessage, deleteMessage, clearChat, muteUser, unmuteUser, watchMutes, muteKey, serverNow,
+  renderMessage, playEffect, isNew, stickerEl,
+  ROLES, STICKERS, EFFECTS, CUR_WORDS, COOLDOWN, MOD_PASSWORD, MUTE_MINUTES, SHARED_CSS
+} from "./common.js";
 
 document.head.insertAdjacentHTML("beforeend", `<style>${SHARED_CSS}</style>`);
 const $ = id => document.getElementById(id);
-let nick = "", role = "fan";
-try { nick = localStorage.getItem("rancor_nick") || ""; role = localStorage.getItem("rancor_role") || "fan"; } catch {}
-if (!ROLES[role]) role = "fan";
+const store = {
+  get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+let nick = store.get("rancor_nick", "");
+let role = store.get("rancor_role", "fan");
+let isMod = store.get("rancor_mod", "") === MOD_PASSWORD;
+if (!ROLES[role] || (role === "mod" && !isMod)) role = "fan";
 
 // ---------- Rol seçimi ----------
 for (const [key, r] of Object.entries(ROLES)) {
@@ -185,85 +235,164 @@ for (const [key, r] of Object.entries(ROLES)) {
   b.onclick = () => { role = key; markRole(); };
   $("roles").append(b);
 }
-function markRole() { document.querySelectorAll(".role").forEach(b => b.classList.toggle("sel", b.dataset.role === role)); }
+function markRole() {
+  document.querySelectorAll(".role").forEach(b => b.classList.toggle("sel", b.dataset.role === role));
+  $("modPassWrap").classList.toggle("hidden", role !== "mod" || isMod);
+  if (role === "mod" && !isMod) $("modPass").focus();
+}
 markRole();
 
 function enter() {
+  $("enterErr").textContent = "";
   nick = $("nick").value.trim().slice(0, 24);
   if (!nick) return;
-  try { localStorage.setItem("rancor_nick", nick); localStorage.setItem("rancor_role", role); } catch {}
+  if (role === "mod" && !isMod) {
+    if ($("modPass").value !== MOD_PASSWORD) { $("enterErr").textContent = "Moderatör şifresi yanlış."; return; }
+    isMod = true; store.set("rancor_mod", MOD_PASSWORD);
+  }
+  if (role !== "mod") { isMod = false; store.set("rancor_mod", ""); }
+  store.set("rancor_nick", nick); store.set("rancor_role", role);
   const r = ROLES[role];
   $("who").textContent = `${r.icon} ${r.label} · ${nick}`;
+  $("modBar").classList.toggle("hidden", !isMod);
+  document.body.classList.toggle("is-mod", isMod);
   $("welcome").classList.add("hidden");
   $("chatView").classList.remove("hidden");
+  updateMuteUI();
   $("text").focus();
 }
 $("nick").value = nick;
 $("enterForm").addEventListener("submit", e => { e.preventDefault(); enter(); });
-$("changeNick").onclick = () => { $("chatView").classList.add("hidden"); $("welcome").classList.remove("hidden"); $("nick").focus(); };
+$("changeNick").onclick = () => { $("chatView").classList.add("hidden"); $("welcome").classList.remove("hidden"); markRole(); $("nick").focus(); };
+
+// ---------- Susturma ----------
+let mutes = {};
+watchMutes(m => { mutes = m; updateMuteUI(); renderMutedList(); });
+function myMuteUntil() { return nick ? (mutes[muteKey(nick)] || 0) : 0; }
+function updateMuteUI() {
+  const left = myMuteUntil() - serverNow();
+  const muted = left > 0 && !isMod;
+  $("composer").classList.toggle("hidden", muted);
+  $("muteBanner").classList.toggle("hidden", !muted);
+  if (muted) {
+    const s = Math.ceil(left / 1000);
+    $("muteBanner").textContent = `🔇 Bir moderatör seni susturdu. Kalan süre: ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }
+}
+setInterval(updateMuteUI, 1000);
+function renderMutedList() {
+  const box = $("mutedList"); box.innerHTML = "";
+  for (const [k, until] of Object.entries(mutes)) {
+    if (until <= serverNow()) continue;
+    const b = document.createElement("button");
+    b.className = "chip"; b.title = "Susturmayı kaldır";
+    b.textContent = `🔇 ${k} ✕`;
+    b.onclick = () => unmuteUser(k);
+    box.append(b);
+  }
+}
 
 // ---------- Mesajlar ----------
 const box = $("messages");
 const els = new Map();
 listen(m => {
+  if (m.kind === "fx") { if (isNew(m)) playEffect(m.text); return; }   // efektler sohbette yazmaz
   const div = renderMessage(m);
   if (m.name === nick) div.classList.add("me");
+  // Moderatör araçları
+  const tools = document.createElement("div");
+  tools.className = "modtools";
+  const del = document.createElement("button"); del.textContent = "🗑 Sil"; del.onclick = () => deleteMessage(m.id);
+  const mute = document.createElement("button"); mute.textContent = `🔇 ${MUTE_MINUTES} dk`; mute.onclick = () => muteUser(m.name);
+  tools.append(del, mute);
+  div.append(tools);
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   box.append(div);
   els.set(m.id, div);
   while (box.children.length > 200) box.firstChild.remove();
   if (atBottom) box.scrollTop = box.scrollHeight;
-  if (isNew(m)) {
-    if (m.kind === "fx") playEffect(m.text);
-    if (m.kind === "msg") enqueue(m);
-  }
+  if (isNew(m) && (m.kind === "msg" || m.kind === "donate")) enqueue(m);
+}, id => {
+  const el = els.get(id);
+  if (el) { el.remove(); els.delete(id); }
 }, 50);
+// Moderatör olmayanlarda araçlar görünmesin
+document.head.insertAdjacentHTML("beforeend", `<style>body:not(.is-mod) .modtools { display: none !important; }</style>`);
+$("clearBtn").onclick = () => { if (confirm("Tüm sohbet silinsin mi? (Yayın ekranından da gider)")) clearChat(); };
 
-// ---------- Gönderme ----------
-let lastSent = 0, lastFx = 0;
-async function send(kind, text, hl = false) {
+// ---------- Gönderme + bekleme süreleri ----------
+const cdKey = k => "rancor_cd_" + k;
+const cdLeft = kind => isMod ? 0 : Math.max(0, Number(store.get(cdKey(kind), 0)) - Date.now());
+const cdStart = kind => store.set(cdKey(kind), Date.now() + COOLDOWN[kind] * 1000);
+const CD_BUTTONS = { msg: ["sendBtn", "Gönder"], sticker: ["stickerBtn", "😀"], fx: ["fxBtn", "✨"], donate: ["donBtn", "💸"] };
+function updateCooldowns() {
+  for (const [kind, [id, label]] of Object.entries(CD_BUTTONS)) {
+    const left = Math.ceil(cdLeft(kind) / 1000);
+    $(id).disabled = left > 0;
+    $(id).textContent = left > 0 ? `${left}s` : label;
+  }
+}
+setInterval(updateCooldowns, 500); updateCooldowns();
+
+async function send(kind, data) {
   $("err").textContent = "";
-  if (!nick || !text) return false;
-  if (Date.now() - lastSent < 1200) { $("err").textContent = "Biraz yavaş :)"; return false; }
-  if (kind === "fx" && Date.now() - lastFx < 8000) { $("err").textContent = "Efekt için birkaç saniye bekle ✨"; return false; }
-  lastSent = Date.now(); if (kind === "fx") lastFx = Date.now();
-  try { await sendMessage({ name: nick, role, kind, text, hl }); return true; }
-  catch (err) { $("err").textContent = "Gönderilemedi (" + (err.code || err.message) + ")"; return false; }
+  if (!nick) return false;
+  if (myMuteUntil() > serverNow() && !isMod) return false;
+  if (cdLeft(kind) > 0) { $("err").textContent = `Biraz bekle: ${Math.ceil(cdLeft(kind) / 1000)} sn`; return false; }
+  try {
+    await sendMessage({ name: nick, role, kind, ...data });
+    cdStart(kind); updateCooldowns();
+    return true;
+  } catch (err) { $("err").textContent = "Gönderilemedi (" + (err.code || err.message) + ")"; return false; }
 }
 $("sendForm").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("text").value.trim();
   if (!text) return;
-  $("sendBtn").disabled = true;
-  if (await send("msg", text, $("hl").checked)) { $("text").value = ""; $("hl").checked = false; }
-  $("sendBtn").disabled = false;
+  if (await send("msg", { text, hl: $("hl").checked })) { $("text").value = ""; $("hl").checked = false; }
   $("text").focus();
 });
 
-// ---------- Çıkartma ve efekt panelleri ----------
+// ---------- Paneller ----------
 for (const s of STICKERS) {
   const b = document.createElement("button");
-  b.type = "button"; b.className = "pick" + (/^[A-Za-z]+$/.test(s) ? " word" : ""); b.textContent = s;
-  b.onclick = async () => { if (await send("sticker", s)) togglePanel(null); };
+  b.type = "button"; b.className = "pick" + (/^[A-Za-z]{1,2}$/.test(s) ? " word" : "");
+  const el = stickerEl(s); el.className = ""; el.style.animation = "none";
+  if (el.tagName === "SPAN") b.textContent = s; else b.append(el);
+  b.onclick = async () => { if (await send("sticker", { text: s })) togglePanel(null); };
   $("stickerGrid").append(b);
 }
 for (const [key, fx] of Object.entries(EFFECTS)) {
   const b = document.createElement("button");
   b.type = "button"; b.className = "pick fxpick";
-  b.innerHTML = "<span></span>"; b.firstChild.textContent = fx.icon; b.append(fx.label);
-  b.onclick = async () => { if (await send("fx", key)) togglePanel(null); };
+  if (fx.img) { const i = document.createElement("img"); i.src = fx.img; b.append(i); }
+  else { const s = document.createElement("span"); s.textContent = fx.icon; b.append(s); }
+  b.append(fx.label);
+  b.onclick = async () => { if (await send("fx", { text: key })) togglePanel(null); };
   $("fxGrid").append(b);
 }
+$("donSend").onclick = async () => {
+  const amount = Math.round(Number($("donAmount").value));
+  if (!(amount >= 1 && amount <= 1000000)) { $("err").textContent = "Geçerli bir miktar yaz (1 – 1.000.000)"; return; }
+  const text = $("donText").value.trim() || "Bağış!";
+  if (await send("donate", { text, amount, cur: $("donCur").value })) {
+    $("donAmount").value = ""; $("donText").value = ""; togglePanel(null);
+  }
+};
+const PANELS = ["stickerPanel", "fxPanel", "donPanel"];
 function togglePanel(id) {
-  for (const p of ["stickerPanel", "fxPanel"]) $(p).classList.toggle("hidden", p !== id || !$(p).classList.contains("hidden"));
+  for (const p of PANELS) $(p).classList.toggle("hidden", p !== id || !$(p).classList.contains("hidden"));
 }
 $("stickerBtn").onclick = () => togglePanel("stickerPanel");
 $("fxBtn").onclick = () => togglePanel("fxPanel");
+$("donBtn").onclick = () => togglePanel("donPanel");
 document.addEventListener("click", e => { if (!e.target.closest(".composer")) togglePanel(null); });
 
 // ---------- Sesli okuma (sırayla) ----------
 let ttsOn = false, speaking = false;
 const queue = [];
+const isTr = v => (v.lang || "").toLowerCase().startsWith("tr");
+const vscore = v => !isTr(v) ? -1 : /natural|online/i.test(v.name) ? 3 : /google/i.test(v.name) ? 2 : 1;
 function loadVoices() {
   const voices = speechSynthesis.getVoices();
   if (!voices.length) return;
@@ -271,20 +400,23 @@ function loadVoices() {
   sel.innerHTML = "";
   voices.forEach((v, i) => { const o = document.createElement("option"); o.value = i; o.textContent = `${v.name} (${v.lang})`; sel.append(o); });
   // En doğal Türkçe sesi seç: Edge'deki "Online (Natural)" sesler > Google Türkçe > diğer Türkçe
-  const isTr = v => (v.lang || "").toLowerCase().startsWith("tr");
-  const score = v => !isTr(v) ? -1 : /natural|online/i.test(v.name) ? 3 : /google/i.test(v.name) ? 2 : 1;
   let best = 0;
-  voices.forEach((v, i) => { if (score(v) > score(voices[best])) best = i; });
+  voices.forEach((v, i) => { if (vscore(v) > vscore(voices[best])) best = i; });
   sel.value = prev || best;
+  $("voiceHint").classList.toggle("hidden", vscore(voices[best]) >= 3);
 }
 if ("speechSynthesis" in window) { speechSynthesis.onvoiceschanged = loadVoices; loadVoices(); }
 
 function enqueue(m) { if (ttsOn) { queue.push(m); next(); } }
+function sayText(m) {
+  if (m.kind === "donate") return `${m.name} ${m.amount} ${CUR_WORDS[m.cur] || "lira"} bağışladı. ${m.text}`;
+  return $("sayName").checked ? `${m.name} demiş ki: ${m.text}` : m.text;
+}
 function next() {
   if (speaking || !queue.length || !ttsOn) return;
   const m = queue.shift();
   speaking = true;
-  const u = new SpeechSynthesisUtterance($("sayName").checked ? `${m.name} demiş ki: ${m.text}` : m.text);
+  const u = new SpeechSynthesisUtterance(sayText(m));
   const v = speechSynthesis.getVoices()[$("voice").value];
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "tr-TR";
   u.rate = Number($("rate").value);
@@ -299,6 +431,7 @@ $("ttsChip").onclick = () => {
   $("ttsChip").classList.toggle("on", ttsOn);
   $("ttsChip").textContent = ttsOn ? "🔊 Sesli okuma açık" : "🔇 Sesli okuma kapalı";
   $("ttsBar").classList.toggle("hidden", !ttsOn);
+  if (ttsOn) loadVoices();
   if (!ttsOn) { queue.length = 0; speechSynthesis.cancel(); speaking = false; }
 };
 $("skip").onclick = () => speechSynthesis.cancel();

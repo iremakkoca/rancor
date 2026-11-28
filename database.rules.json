@@ -2,15 +2,27 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "mutes": {
+      ".read": true,
+      "$name": {
+        ".write": true,
+        ".validate": "newData.isNumber()"
+      }
+    },
     "messages": {
       ".read": true,
+      ".write": "!newData.exists()",
       "$id": {
-        ".write": "!data.exists()",
+        ".write": "!data.exists() || !newData.exists()",
         ".validate": "newData.hasChildren(['name', 'text', 't'])",
-        "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
-        "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200" },
-        "hl":   { ".validate": "newData.isBoolean()" },
-        "t":    { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "name":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
+        "text":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200" },
+        "hl":     { ".validate": "newData.isBoolean()" },
+        "t":      { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "role":   { ".validate": "newData.isString() && newData.val().matches(/^(mod|fan|koruma|asker|disci)$/)" },
+        "kind":   { ".validate": "newData.isString() && newData.val().matches(/^(msg|sticker|fx|donate)$/)" },
+        "amount": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000" },
+        "cur":    { ".validate": "newData.isString() && newData.val().matches(/^(TL|USD|EUR)$/)" },
         "$other": { ".validate": false }
       }
     }
