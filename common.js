@@ -9,7 +9,9 @@ const db = getDatabase(app);
 const messagesRef = ref(db, "messages");
 
 // ---------- Ayarlar ----------
-export const MOD_PASSWORD = "0811";
+// Sürüm: eski sayfa açık kalanlar mesaj gönderemesin diye Firebase kuralları bu sayıyı kontrol eder
+export const APP_V = 4;
+// Moderatör şifresi kodda DEĞİL, Firebase kurallarında saklı.
 export const COOLDOWN = { msg: 60, sticker: 60, fx: 60, donate: 600, ban: 0 }; // saniye (moderatörler hariç)
 export const MUTE_MINUTES = 5;
 // Para sistemi (Twitch kanal puanı gibi): herkes 0 ₺ ile başlar, sayfa açık kaldıkça kazanır. Moderatörde sınırsız.
@@ -34,11 +36,10 @@ export const EFFECTS = {
   havai:     { label: "Havai fişek",  icon: "🎆", price: 40 },
   rancor:    { label: "Rancor",       img: "rancor-logo.png", price: 45 },
   orbitrary: { label: "Orbitrary",    img: "orbitrary-icon.png", price: 45 },
-  bereli:    { label: "Bereli",       img: "fx/bereli.jpg", photo: true, price: 60 },
-  veba:      { label: "Veba Doktoru", img: "fx/veba.jpg", photo: true, price: 60 },
-  vesikalik: { label: "Vesikalık",    img: "fx/vesikalik.jpg", photo: true, price: 60 },
-  makas:     { label: "Makas Eller",  img: "fx/makas.jpg", photo: true, price: 60 },
-  kart:      { label: "Faşistirem",   img: "fx/kart.jpg", photo: true, price: 60 },
+  bereli:    { label: "Bereli",       img: "fx-bereli.jpg", photo: true, price: 60 },
+  veba:      { label: "Veba Doktoru", img: "fx-veba.jpg", photo: true, price: 60 },
+  vesikalik: { label: "Vesikalık",    img: "fx-vesikalik.jpg", photo: true, price: 60 },
+  makas:     { label: "Makas Eller",  img: "fx-makas.jpg", photo: true, price: 60 },
 };
 export const CURRENCIES = { TL: "₺", USD: "$", EUR: "€" };
 export const CUR_WORDS = { TL: "lira", USD: "dolar", EUR: "euro" };
@@ -60,8 +61,11 @@ export function listen(onAdd, onRemove, last = 40) {
 }
 
 export function sendMessage(data) {
-  return push(messagesRef, { ...data, t: serverTimestamp() });
+  return push(messagesRef, { ...data, v: APP_V, t: serverTimestamp() });
 }
+// Moderatör girişi: şifre Firebase'e yazılır, kurallar doğruysa kabul eder (yanlışsa hata verir)
+export const modKey = name => name.replace(/[.$#\[\]\/]/g, "_");
+export const claimMod = (name, pw) => set(ref(db, "modkeys/" + modKey(name)), pw);
 export const deleteMessage = id => remove(ref(db, "messages/" + id));
 export const clearChat = () => remove(messagesRef);
 
@@ -314,22 +318,6 @@ function photoEffect(type, { add, img, rain, confetti, layer, W, H, R }) {
          { transform: `translate(${W + 100}px,${y + (R() - .5) * 300}px) rotate(${720 + R() * 720}deg)` }],
         { duration: 1600 + R() * 1400, delay: R() * 3500, easing: "ease-in-out" });
     }
-  } else if (type === "kart") {
-    // Efsanevi kart açılışı: altın parıltı, kart 3D dönerek gelir, kurukafa yağar
-    add("", `width:${ph * 1.6}px;height:${ph * 1.6}px;border-radius:50%;background:radial-gradient(rgba(255,200,60,.55),transparent 65%)`,
-      [{ transform: `translate(${W / 2 - ph * .8}px,${H / 2 - ph * .8}px) scale(.2)`, opacity: 0 },
-       { transform: `translate(${W / 2 - ph * .8}px,${H / 2 - ph * .8}px) scale(1.1)`, opacity: 1, offset: .25 },
-       { transform: `translate(${W / 2 - ph * .8}px,${H / 2 - ph * .8}px) scale(1)`, opacity: .8, offset: .85 },
-       { opacity: 0 }], { duration: 6000 });
-    const [i, css] = frame("border:none;border-radius:22px;box-shadow:0 0 50px rgba(255,190,40,.8)");
-    const w = ph * .725;
-    add(i, css, [
-      { transform: `${center(w)} perspective(900px) rotateY(900deg) scale(.2)`, opacity: 0 },
-      { transform: `${center(w)} perspective(900px) rotateY(0deg) scale(1.08)`, opacity: 1, offset: .3 },
-      { transform: `${center(w)} perspective(900px) rotateY(0deg) scale(1)`, opacity: 1, offset: .85 },
-      { transform: `${center(w)} perspective(900px) rotateY(0deg) scale(.8)`, opacity: 0 }], { duration: 6000, easing: "cubic-bezier(.2,.9,.3,1)" });
-    rain(["💀", "🚬", "🖤"], 34, false, [30, 52]);
-    confetti(70, ["#ffd34d", "#ffb020", "#fff1b8", "#e0442f"]);
   }
 }
 

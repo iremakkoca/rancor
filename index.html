@@ -134,6 +134,9 @@
     background: rgba(255,211,77,.08); border: 1px solid rgba(255,211,77,.4); }
   .wallet b { color: #ffd34d; font-size: 16px; }
   .wallet small { font-size: 11px; color: var(--muted); }
+  .claim { border: 0; border-radius: 999px; padding: 9px 14px; font-weight: 800; color: #1a1300; cursor: pointer;
+    background: linear-gradient(135deg, #ffd34d, #ff9f1c); box-shadow: 0 0 18px rgba(255,200,60,.6); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.08); box-shadow: 0 0 28px rgba(255,200,60,.9); } }
   .fxpick .price { font-size: 12px; color: #ffd34d; font-weight: 700; }
   .fxpick.photo img { width: 46px; height: 46px; object-fit: cover; border-radius: 10px; }
   .msg.kind-ban { background: rgba(255,59,78,.1); border: 1px solid rgba(255,59,78,.45); }
@@ -172,6 +175,7 @@
     </div>
     <div class="spacer"></div>
     <div class="wallet" title="Sayfa açık kaldıkça para kazanırsın. Efekt ve bağışlar buradan harcanır."><b id="walletAmt">💰 0 ₺</b><small id="walletNext"></small></div>
+    <button id="claimBtn" class="claim hidden">🎁 +15 ₺ topla</button>
     <button id="ttsChip" class="chip" title="Mesajları sırayla sesli okur">🔇 Sesli okuma kapalı</button>
     <button id="changeNick" class="chip">✏️ Profil</button>
   </div>
@@ -219,7 +223,7 @@ import {
   listen, sendMessage, deleteMessage, clearChat, muteUser, unmuteUser, watchMutes, muteKey, serverNow,
   banUser, BAN_FOREVER, watchWallet, earn, spend, EARN,
   renderMessage, playEffect, isNew, stickerEl,
-  ROLES, STICKERS, EFFECTS, CUR_WORDS, COOLDOWN, MOD_PASSWORD, MUTE_MINUTES, SHARED_CSS
+  ROLES, STICKERS, EFFECTS, CUR_WORDS, COOLDOWN, MUTE_MINUTES, SHARED_CSS, claimMod
 } from "./common.js";
 
 document.head.insertAdjacentHTML("beforeend", `<style>${SHARED_CSS}</style>`);
@@ -230,7 +234,7 @@ const store = {
 };
 let nick = store.get("rancor_nick", "");
 let role = store.get("rancor_role", "fan");
-let isMod = store.get("rancor_mod", "") === MOD_PASSWORD;
+let isMod = store.get("rancor_mod_ok", "") === "1";
 if (!ROLES[role] || (role === "mod" && !isMod)) role = "fan";
 
 // ---------- Rol seçimi ----------
@@ -241,25 +245,27 @@ for (const [key, r] of Object.entries(ROLES)) {
   b.innerHTML = `<span class="ic"></span><span class="nm"></span>`;
   b.querySelector(".ic").textContent = r.icon;
   b.querySelector(".nm").textContent = r.label;
-  b.onclick = () => { role = key; markRole(); };
+  b.onclick = () => { role = key; markRole(); if (!$("modPassWrap").classList.contains("hidden")) $("modPass").focus(); };
   $("roles").append(b);
 }
 function markRole() {
   document.querySelectorAll(".role").forEach(b => b.classList.toggle("sel", b.dataset.role === role));
-  $("modPassWrap").classList.toggle("hidden", role !== "mod" || isMod);
-  if (role === "mod" && !isMod) $("modPass").focus();
+  $("modPassWrap").classList.toggle("hidden", role !== "mod" || (isMod && $("nick").value.trim() === nick));
 }
 markRole();
 
-function enter() {
+async function enter() {
   $("enterErr").textContent = "";
-  nick = $("nick").value.trim().slice(0, 24);
-  if (!nick) return;
-  if (role === "mod" && !isMod) {
-    if ($("modPass").value !== MOD_PASSWORD) { $("enterErr").textContent = "Moderatör şifresi yanlış."; return; }
-    isMod = true; store.set("rancor_mod", MOD_PASSWORD);
+  const newNick = $("nick").value.trim().slice(0, 24);
+  if (!newNick) return;
+  if (role === "mod" && (!isMod || newNick !== nick)) {
+    // Şifre Firebase kurallarında kontrol edilir; yanlışsa yazma reddedilir
+    try { await claimMod(newNick, $("modPass").value); }
+    catch { $("enterErr").textContent = "Moderatör şifresi yanlış."; isMod = false; store.set("rancor_mod_ok", ""); markRole(); return; }
+    isMod = true; store.set("rancor_mod_ok", "1");
   }
-  if (role !== "mod") { isMod = false; store.set("rancor_mod", ""); }
+  nick = newNick;
+  if (role !== "mod") { isMod = false; store.set("rancor_mod_ok", ""); }
   store.set("rancor_nick", nick); store.set("rancor_role", role);
   const r = ROLES[role];
   $("who").textContent = `${r.icon} ${r.label} · ${nick}`;
@@ -275,6 +281,7 @@ function enter() {
 }
 $("nick").value = nick;
 $("enterForm").addEventListener("submit", e => { e.preventDefault(); enter(); });
+$("nick").addEventListener("input", markRole);
 $("changeNick").onclick = () => { $("chatView").classList.add("hidden"); $("welcome").classList.remove("hidden"); markRole(); $("nick").focus(); };
 
 // ---------- Susturma ----------
@@ -308,7 +315,7 @@ function renderMutedList() {
 const box = $("messages");
 const els = new Map();
 listen(m => {
-  if (m.kind === "fx") { if (isNew(m)) playEffect(m.text); return; }   // efektler sohbette yazmaz
+  if (m.kind === "fx") return;   // efektler sadece OBS ekranında oynar, sohbette görünmez
   const div = renderMessage(m);
   if (m.name === nick) div.classList.add("me");
   // Moderatör araçları
@@ -364,7 +371,7 @@ async function send(kind, data) {
     await sendMessage({ name: nick, role, kind, ...data });
     cdStart(kind); updateCooldowns();
     return true;
-  } catch (err) { $("err").textContent = "Gönderilemedi (" + (err.code || err.message) + ")"; return false; }
+  } catch (err) { $("err").textContent = "Gönderilemedi. Sayfayı Ctrl+F5 ile yenile. (" + (err.code || err.message) + ")"; return false; }
 }
 $("sendForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -394,23 +401,28 @@ function startWallet() {
   walletStop = watchWallet(nick, v => { balance = v; drawWallet(); });
 }
 const nextKey = () => "rancor_next_earn_" + muteKey(nick);
+// Twitch'teki gibi: 5 dk dolunca "topla" butonu çıkar, tıklamadan para gelmez ve sayaç durur
 function drawWallet() {
-  if (isMod) { $("walletAmt").textContent = "💰 ∞ ₺"; $("walletNext").textContent = "moderatör: sınırsız"; return; }
+  if (isMod) { $("walletAmt").textContent = "💰 ∞ ₺"; $("walletNext").textContent = "moderatör: sınırsız"; $("claimBtn").classList.add("hidden"); return; }
   $("walletAmt").textContent = `💰 ${balance} ₺`;
   const left = Math.max(0, Number(store.get(nextKey(), 0)) - Date.now());
+  const ready = left === 0 && Number(store.get(nextKey(), 0)) > 0;
+  $("claimBtn").classList.toggle("hidden", !ready);
   const s = Math.ceil(left / 1000);
-  $("walletNext").textContent = `+${EARN.amount} ₺ → ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  $("walletNext").textContent = ready ? "toplamaya hazır!" : `+${EARN.amount} ₺ → ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
-setInterval(async () => {
+setInterval(() => {
   if (!nick || isMod || $("chatView").classList.contains("hidden")) return;
-  const next = Number(store.get(nextKey(), 0));
-  if (!next) { store.set(nextKey(), Date.now() + EARN.everyMinutes * 60000); return; }
-  if (Date.now() >= next) {
-    store.set(nextKey(), Date.now() + EARN.everyMinutes * 60000);
-    try { await earn(nick, EARN.amount); } catch {}
-  }
+  if (!Number(store.get(nextKey(), 0))) store.set(nextKey(), Date.now() + EARN.everyMinutes * 60000);
   drawWallet();
 }, 1000);
+$("claimBtn").onclick = async () => {
+  if (isMod || Date.now() < Number(store.get(nextKey(), 0))) return;
+  $("claimBtn").classList.add("hidden");
+  store.set(nextKey(), Date.now() + EARN.everyMinutes * 60000);   // sayaç tıklayınca yeniden başlar
+  try { await earn(nick, EARN.amount); } catch {}
+  drawWallet();
+};
 
 // ---------- Paneller ----------
 for (const s of STICKERS) {
