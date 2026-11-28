@@ -7,17 +7,17 @@
 <style>
   html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; font-family: Poppins, "Segoe UI", sans-serif; }
   #chat {
-    position: absolute; right: 24px; top: 24px; bottom: 24px; width: 460px;
+    position: absolute; right: 24px; top: 24px; bottom: 24px; width: 480px;
     display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; overflow: hidden;
   }
   .msg {
-    background: rgba(12,10,18,.78); border-left: 4px solid var(--c); color: #fff;
-    padding: 10px 16px; border-radius: 12px; font-size: 24px; line-height: 1.35; word-wrap: break-word;
+    background: rgba(12,10,18,.8); border-left: 4px solid #4a90d2; color: #fff;
+    padding: 10px 16px; border-radius: 12px; font-size: 24px; line-height: 1.4; word-wrap: break-word;
     text-shadow: 0 1px 3px #000; box-shadow: 0 8px 24px rgba(0,0,0,.35);
     animation: in .4s cubic-bezier(.2,1.3,.4,1); transition: opacity .8s, transform .8s;
   }
-  .msg b { color: var(--c); margin-right: 8px; font-weight: 800; }
-  .msg.hl { background: linear-gradient(135deg, rgba(120,20,40,.9), rgba(70,25,140,.9)); border-left-color: #ffd34d; font-size: 28px; }
+  .msg.hl { background: linear-gradient(135deg, rgba(150,20,30,.92), rgba(30,70,130,.92)); border-left-color: #ffd34d; font-size: 28px; }
+  .msg.kind-fx { border-left-color: #ffd34d; }
   .msg.out { opacity: 0; transform: translateX(60px); }
   @keyframes in { from { opacity: 0; transform: translateX(60px) scale(.95); } to { opacity: 1; transform: none; } }
 </style>
@@ -25,23 +25,20 @@
 <body>
 <div id="chat"></div>
 <script type="module">
-import { listen, nameColor } from "./common.js";
+import { listen, renderMessage, playEffect, isNew, SHARED_CSS } from "./common.js";
 
+document.head.insertAdjacentHTML("beforeend", `<style>${SHARED_CSS}</style>`);
 const params = new URLSearchParams(location.search);
-const MAX = Number(params.get("max")) || 10;          // ekranda en fazla kaç mesaj
-const LIFE = (Number(params.get("sure")) || 60) * 1000; // kaç saniye sonra kaybolsun (0 = kaybolmasın)
+const MAX = Number(params.get("max")) || 10;            // ekranda en fazla kaç mesaj
+const LIFE = (Number(params.get("sure")) || 60) * 1000;  // kaç saniye sonra kaybolsun (0 = kaybolmasın)
 const chat = document.getElementById("chat");
 
 listen(m => {
-  const div = document.createElement("div");
-  div.className = "msg" + (m.hl ? " hl" : "");
-  div.style.setProperty("--c", nameColor(m.name));
-  const b = document.createElement("b");
-  b.textContent = (m.hl ? "⭐ " : "") + m.name;
-  div.append(b, document.createTextNode(m.text));
+  const div = renderMessage(m);
   chat.append(div);
   while (chat.children.length > MAX) chat.firstChild.remove();
   if (LIFE > 0) setTimeout(() => { div.classList.add("out"); setTimeout(() => div.remove(), 900); }, LIFE);
+  if (m.kind === "fx" && isNew(m)) playEffect(m.text);
 }, 10);
 </script>
 </body>

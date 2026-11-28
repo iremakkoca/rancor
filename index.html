@@ -9,82 +9,109 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0b0a10; --panel: rgba(255,255,255,.05); --border: rgba(255,255,255,.09);
-    --text: #f2eff8; --muted: #9d97ad; --accent: #e0344f; --accent2: #8a3cff;
+    --bg: #07090f; --panel: rgba(255,255,255,.05); --border: rgba(255,255,255,.09);
+    --text: #f2eff8; --muted: #9aa3b5; --red: #e30a17; --blue: #4a90d2;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
     margin: 0; font-family: Poppins, system-ui, sans-serif; color: var(--text); background: var(--bg);
     background-image:
-      radial-gradient(900px 500px at 10% -10%, rgba(224,52,79,.28), transparent 60%),
-      radial-gradient(800px 500px at 110% 110%, rgba(138,60,255,.25), transparent 60%);
+      radial-gradient(900px 520px at 8% -10%, rgba(227,10,23,.28), transparent 60%),
+      radial-gradient(800px 520px at 108% 110%, rgba(74,144,210,.28), transparent 60%);
     background-attachment: fixed;
   }
   .hidden { display: none !important; }
 
-  /* ---------- Giriş ekranı ---------- */
-  #welcome { min-height: 100%; display: grid; place-items: center; padding: 24px; }
+  /* ---------- Giriş ---------- */
+  #welcome { min-height: 100%; display: grid; place-items: center; padding: 110px 20px 30px; }
   .card {
-    width: min(440px, 100%); background: var(--panel); border: 1px solid var(--border);
-    border-radius: 22px; padding: 36px 30px; backdrop-filter: blur(14px); text-align: center;
-    box-shadow: 0 30px 80px rgba(0,0,0,.45);
+    width: min(520px, 100%); background: var(--panel); border: 1px solid var(--border);
+    border-radius: 24px; padding: 0 30px 32px; backdrop-filter: blur(14px); text-align: center;
+    box-shadow: 0 30px 80px rgba(0,0,0,.5);
   }
-  .logo {
-    width: 150px; height: 150px; margin: -90px auto 14px; display: block; border-radius: 50%;
-    filter: drop-shadow(0 12px 30px rgba(74,144,210,.55)); animation: float 4s ease-in-out infinite;
+  .biglogo {
+    width: 170px; height: 170px; margin: -95px auto 10px; display: block; border-radius: 50%;
+    filter: drop-shadow(0 12px 34px rgba(74,144,210,.55)); animation: float 4s ease-in-out infinite;
   }
-  @keyframes float { 50% { transform: translateY(-6px); } }
-  .card { margin-top: 80px; }
-  h1 { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -.5px; }
-  h1 span { background: linear-gradient(90deg, #ff5a73, #b07cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .sub { color: var(--muted); margin: 6px 0 26px; }
+  @keyframes float { 50% { transform: translateY(-7px); } }
+  h1 { margin: 0; font-size: 36px; font-weight: 800; letter-spacing: -.5px; }
+  h1 span { background: linear-gradient(90deg, #ff4b57, #7db8f0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); margin: 4px 0 22px; }
+  .label { text-align: left; font-size: 13px; color: var(--muted); margin: 16px 0 8px; font-weight: 600; letter-spacing: .3px; }
   .field {
     width: 100%; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border);
     background: rgba(0,0,0,.35); color: var(--text); font: inherit; font-size: 16px; outline: none; transition: border .2s;
   }
-  .field:focus { border-color: var(--accent2); }
-  .btn {
-    border: 0; border-radius: 12px; padding: 14px 22px; font: inherit; font-weight: 600; font-size: 16px; color: #fff;
-    cursor: pointer; background: linear-gradient(135deg, var(--accent), var(--accent2)); transition: transform .1s, filter .2s;
+  .field:focus { border-color: var(--blue); }
+  .roles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .role {
+    padding: 12px 4px 10px; border-radius: 14px; border: 2px solid var(--border); background: rgba(0,0,0,.3);
+    cursor: pointer; transition: transform .15s, border-color .2s, background .2s; color: var(--text); font: inherit;
   }
-  .btn:hover { filter: brightness(1.1); }
+  .role:hover { transform: translateY(-2px); }
+  .role .ic { font-size: 28px; display: block; }
+  .role .nm { font-size: 12px; font-weight: 600; margin-top: 4px; display: block; }
+  .role.sel { border-color: var(--rc); background: color-mix(in srgb, var(--rc) 16%, rgba(0,0,0,.3)); box-shadow: 0 0 18px -4px var(--rc); }
+  .btn {
+    border: 0; border-radius: 12px; padding: 14px 22px; font: inherit; font-weight: 700; font-size: 16px; color: #fff;
+    cursor: pointer; background: linear-gradient(135deg, var(--red), #2f6fb5); transition: transform .1s, filter .2s;
+  }
+  .btn:hover { filter: brightness(1.12); }
   .btn:active { transform: scale(.97); }
   .btn:disabled { opacity: .5; cursor: default; }
-  #enterBtn { width: 100%; margin-top: 12px; }
+  #enterBtn { width: 100%; margin-top: 22px; }
 
-  /* ---------- Sohbet ekranı ---------- */
-  #chatView { height: 100%; display: flex; flex-direction: column; max-width: 900px; margin: 0 auto; padding: 16px; gap: 12px; }
+  /* ---------- Sohbet ---------- */
+  #chatView { height: 100%; display: flex; flex-direction: column; max-width: 920px; margin: 0 auto; padding: 16px; gap: 12px; }
   .top {
-    display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px;
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px;
     background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(14px);
   }
-  .top .logo { width: 46px; height: 46px; margin: 0; animation: none; filter: none; }
+  .top img { width: 48px; height: 48px; }
   .top h2 { margin: 0; font-size: 18px; }
   .top small { color: var(--muted); }
   .spacer { flex: 1; }
   .chip {
-    display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; cursor: pointer;
-    background: rgba(0,0,0,.3); border: 1px solid var(--border); font-size: 14px; user-select: none;
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; cursor: pointer;
+    background: rgba(0,0,0,.3); border: 1px solid var(--border); font-size: 14px; user-select: none; color: var(--text); font-family: inherit;
   }
   .chip.on { border-color: #3ddc84; color: #3ddc84; }
   #messages {
     flex: 1; overflow-y: auto; padding: 16px; border-radius: 16px; background: rgba(0,0,0,.25);
     border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;
   }
-  .msg { padding: 10px 14px; border-radius: 12px; background: var(--panel); line-height: 1.45; word-wrap: break-word; animation: pop .25s ease-out; }
-  .msg b { margin-right: 8px; }
-  .msg.me { background: rgba(138,60,255,.14); }
+  .msg { padding: 10px 14px; border-radius: 12px; background: var(--panel); line-height: 1.5; word-wrap: break-word; animation: pop .25s ease-out; }
+  .msg.me { background: rgba(74,144,210,.12); }
   .msg.hl { background: rgba(245,179,1,.12); border: 1px solid rgba(245,179,1,.45); }
   .msg.reading { outline: 2px solid #3ddc84; }
   .sys { text-align: center; color: var(--muted); font-size: 13px; }
   @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  form#sendForm { display: flex; gap: 10px; flex-wrap: wrap; }
-  #text { flex: 1; min-width: 200px; }
+
+  .composer { position: relative; }
+  form#sendForm { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #text { flex: 1; min-width: 180px; }
+  .iconbtn { font-size: 20px; padding: 10px 12px; }
   .hl-toggle { display: flex; align-items: center; gap: 6px; color: #f5c84b; font-size: 14px; cursor: pointer; }
   #err { color: #ff7a8a; font-size: 13px; min-height: 18px; width: 100%; }
+  .panel {
+    position: absolute; bottom: calc(100% + 8px); left: 0; right: 0; padding: 12px; border-radius: 16px;
+    background: rgba(18,20,30,.97); border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(0,0,0,.5); z-index: 5;
+  }
+  .panel h4 { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+  .pick {
+    height: 56px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,.04); cursor: pointer;
+    font-size: 28px; color: var(--text); font-family: inherit; transition: transform .12s, background .2s;
+  }
+  .pick:hover { transform: scale(1.1); background: rgba(255,255,255,.1); }
+  .pick.word { font-size: 18px; font-weight: 900; }
+  .fxgrid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .fxpick { height: auto; padding: 10px; font-size: 14px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .fxpick span { font-size: 28px; }
   .tts-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
-  .tts-bar select { background: rgba(0,0,0,.35); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; font: inherit; max-width: 220px; }
+  .tts-bar select { background: rgba(0,0,0,.35); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; font: inherit; max-width: 240px; }
+  @media (max-width: 520px) { .roles { grid-template-columns: repeat(3, 1fr); } }
 </style>
 </head>
 <body>
@@ -92,11 +119,14 @@
 <!-- Giriş -->
 <section id="welcome">
   <div class="card">
-    <img class="logo" src="rancor-logo.png" alt="Rancor">
+    <img class="biglogo" src="rancor-logo.png" alt="Rancor">
     <h1><span>Rancor Host</span></h1>
-    <p class="sub">Hoş geldiniz! Bir takma ad seç ve sohbete katıl.</p>
+    <p class="sub">Hoş geldiniz! Takma adını ve rolünü seç, sohbete katıl.</p>
     <form id="enterForm">
+      <div class="label">TAKMA AD</div>
       <input id="nick" class="field" placeholder="Takma adın" maxlength="24" autocomplete="off" required>
+      <div class="label">ROLÜN</div>
+      <div class="roles" id="roles"></div>
       <button id="enterBtn" class="btn">Sohbete Gir →</button>
     </form>
   </div>
@@ -105,97 +135,135 @@
 <!-- Sohbet -->
 <section id="chatView" class="hidden">
   <div class="top">
-    <img class="logo" src="rancor-logo.png" alt="Rancor">
+    <img src="rancor-logo.png" alt="Rancor">
     <div>
       <h2>Rancor Host</h2>
       <small id="who"></small>
     </div>
     <div class="spacer"></div>
-    <div id="ttsChip" class="chip" title="Mesajları sırayla sesli okur">🔇 Sesli okuma kapalı</div>
-    <div id="changeNick" class="chip">✏️ İsim</div>
+    <button id="ttsChip" class="chip" title="Mesajları sırayla sesli okur">🔇 Sesli okuma kapalı</button>
+    <button id="changeNick" class="chip">✏️ Profil</button>
   </div>
   <div id="ttsBar" class="tts-bar hidden">
     Ses: <select id="voice"></select>
     Hız: <input id="rate" type="range" min="0.6" max="1.6" step="0.1" value="1">
-    <label><input id="sayName" type="checkbox"> İsmi oku</label>
-    <span class="chip" id="skip">⏭ Atla</span>
+    <label><input id="sayName" type="checkbox" checked> "… demiş ki" diye oku</label>
+    <button class="chip" id="skip">⏭ Atla</button>
   </div>
   <div id="messages"><div class="sys">Sohbet başladı. Yazdıkların yayında görünecek 🎥</div></div>
-  <form id="sendForm">
-    <input id="text" class="field" placeholder="Mesaj yaz..." maxlength="200" autocomplete="off" required>
-    <label class="hl-toggle"><input id="hl" type="checkbox"> ⭐ Öne çıkar</label>
-    <button id="sendBtn" class="btn">Gönder</button>
-    <div id="err"></div>
-  </form>
+  <div class="composer">
+    <div id="stickerPanel" class="panel hidden"><h4>ÇIKARTMA GÖNDER</h4><div class="grid" id="stickerGrid"></div></div>
+    <div id="fxPanel" class="panel hidden"><h4>EFEKT GÖNDER — yayın ekranında patlar 💥</h4><div class="grid fxgrid" id="fxGrid"></div></div>
+    <form id="sendForm">
+      <input id="text" class="field" placeholder="Mesaj yaz..." maxlength="200" autocomplete="off">
+      <button type="button" class="chip iconbtn" id="stickerBtn" title="Çıkartma">😀</button>
+      <button type="button" class="chip iconbtn" id="fxBtn" title="Efekt">✨</button>
+      <label class="hl-toggle"><input id="hl" type="checkbox"> ⭐ Öne çıkar</label>
+      <button id="sendBtn" class="btn">Gönder</button>
+      <div id="err"></div>
+    </form>
+  </div>
 </section>
 
 <script type="module">
-import { listen, sendMessage, nameColor, isNew } from "./common.js";
+import { listen, sendMessage, renderMessage, playEffect, isNew, ROLES, STICKERS, EFFECTS, SHARED_CSS } from "./common.js";
 
+document.head.insertAdjacentHTML("beforeend", `<style>${SHARED_CSS}</style>`);
 const $ = id => document.getElementById(id);
-let nick = "";
-try { nick = localStorage.getItem("rancor_nick") || ""; } catch {}
+let nick = "", role = "fan";
+try { nick = localStorage.getItem("rancor_nick") || ""; role = localStorage.getItem("rancor_role") || "fan"; } catch {}
+if (!ROLES[role]) role = "fan";
 
-function enter(name) {
-  nick = name.trim().slice(0, 24);
+// ---------- Rol seçimi ----------
+for (const [key, r] of Object.entries(ROLES)) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "role"; b.dataset.role = key;
+  b.style.setProperty("--rc", r.color);
+  b.innerHTML = `<span class="ic"></span><span class="nm"></span>`;
+  b.querySelector(".ic").textContent = r.icon;
+  b.querySelector(".nm").textContent = r.label;
+  b.onclick = () => { role = key; markRole(); };
+  $("roles").append(b);
+}
+function markRole() { document.querySelectorAll(".role").forEach(b => b.classList.toggle("sel", b.dataset.role === role)); }
+markRole();
+
+function enter() {
+  nick = $("nick").value.trim().slice(0, 24);
   if (!nick) return;
-  try { localStorage.setItem("rancor_nick", nick); } catch {}
-  $("who").textContent = "Giriş yapan: " + nick;
+  try { localStorage.setItem("rancor_nick", nick); localStorage.setItem("rancor_role", role); } catch {}
+  const r = ROLES[role];
+  $("who").textContent = `${r.icon} ${r.label} · ${nick}`;
   $("welcome").classList.add("hidden");
   $("chatView").classList.remove("hidden");
   $("text").focus();
 }
 $("nick").value = nick;
-$("enterForm").addEventListener("submit", e => { e.preventDefault(); enter($("nick").value); });
-$("changeNick").onclick = () => {
-  $("chatView").classList.add("hidden");
-  $("welcome").classList.remove("hidden");
-  $("nick").focus();
-};
+$("enterForm").addEventListener("submit", e => { e.preventDefault(); enter(); });
+$("changeNick").onclick = () => { $("chatView").classList.add("hidden"); $("welcome").classList.remove("hidden"); $("nick").focus(); };
 
 // ---------- Mesajlar ----------
 const box = $("messages");
 const els = new Map();
 listen(m => {
-  const div = document.createElement("div");
-  div.className = "msg" + (m.name === nick ? " me" : "") + (m.hl ? " hl" : "");
-  const b = document.createElement("b");
-  b.textContent = (m.hl ? "⭐ " : "") + m.name + ":";
-  b.style.color = nameColor(m.name);
-  div.append(b, document.createTextNode(m.text));
+  const div = renderMessage(m);
+  if (m.name === nick) div.classList.add("me");
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   box.append(div);
   els.set(m.id, div);
   while (box.children.length > 200) box.firstChild.remove();
   if (atBottom) box.scrollTop = box.scrollHeight;
-  if (isNew(m)) enqueue(m);
+  if (isNew(m)) {
+    if (m.kind === "fx") playEffect(m.text);
+    if (m.kind === "msg") enqueue(m);
+  }
 }, 50);
 
 // ---------- Gönderme ----------
-let lastSent = 0;
+let lastSent = 0, lastFx = 0;
+async function send(kind, text, hl = false) {
+  $("err").textContent = "";
+  if (!nick || !text) return false;
+  if (Date.now() - lastSent < 1200) { $("err").textContent = "Biraz yavaş :)"; return false; }
+  if (kind === "fx" && Date.now() - lastFx < 8000) { $("err").textContent = "Efekt için birkaç saniye bekle ✨"; return false; }
+  lastSent = Date.now(); if (kind === "fx") lastFx = Date.now();
+  try { await sendMessage({ name: nick, role, kind, text, hl }); return true; }
+  catch (err) { $("err").textContent = "Gönderilemedi (" + (err.code || err.message) + ")"; return false; }
+}
 $("sendForm").addEventListener("submit", async e => {
   e.preventDefault();
-  $("err").textContent = "";
   const text = $("text").value.trim();
-  if (!text || !nick) return;
-  if (Date.now() - lastSent < 1200) { $("err").textContent = "Biraz yavaş :)"; return; }
-  lastSent = Date.now();
+  if (!text) return;
   $("sendBtn").disabled = true;
-  try {
-    await sendMessage(nick, text, $("hl").checked);
-    $("text").value = ""; $("hl").checked = false;
-  } catch (err) {
-    $("err").textContent = "Gönderilemedi (" + (err.code || err.message) + ")";
-  }
+  if (await send("msg", text, $("hl").checked)) { $("text").value = ""; $("hl").checked = false; }
   $("sendBtn").disabled = false;
   $("text").focus();
 });
 
-// ---------- Sesli okuma (sırayla) ----------
-let ttsOn = false;
-const queue = [];
-let speaking = false;
+// ---------- Çıkartma ve efekt panelleri ----------
+for (const s of STICKERS) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "pick" + (/^[A-Za-z]+$/.test(s) ? " word" : ""); b.textContent = s;
+  b.onclick = async () => { if (await send("sticker", s)) togglePanel(null); };
+  $("stickerGrid").append(b);
+}
+for (const [key, fx] of Object.entries(EFFECTS)) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "pick fxpick";
+  b.innerHTML = "<span></span>"; b.firstChild.textContent = fx.icon; b.append(fx.label);
+  b.onclick = async () => { if (await send("fx", key)) togglePanel(null); };
+  $("fxGrid").append(b);
+}
+function togglePanel(id) {
+  for (const p of ["stickerPanel", "fxPanel"]) $(p).classList.toggle("hidden", p !== id || !$(p).classList.contains("hidden"));
+}
+$("stickerBtn").onclick = () => togglePanel("stickerPanel");
+$("fxBtn").onclick = () => togglePanel("fxPanel");
+document.addEventListener("click", e => { if (!e.target.closest(".composer")) togglePanel(null); });
 
+// ---------- Sesli okuma (sırayla) ----------
+let ttsOn = false, speaking = false;
+const queue = [];
 function loadVoices() {
   const voices = speechSynthesis.getVoices();
   if (!voices.length) return;
@@ -216,7 +284,7 @@ function next() {
   if (speaking || !queue.length || !ttsOn) return;
   const m = queue.shift();
   speaking = true;
-  const u = new SpeechSynthesisUtterance($("sayName").checked ? `${m.name} diyor ki: ${m.text}` : m.text);
+  const u = new SpeechSynthesisUtterance($("sayName").checked ? `${m.name} demiş ki: ${m.text}` : m.text);
   const v = speechSynthesis.getVoices()[$("voice").value];
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "tr-TR";
   u.rate = Number($("rate").value);
@@ -234,8 +302,6 @@ $("ttsChip").onclick = () => {
   if (!ttsOn) { queue.length = 0; speechSynthesis.cancel(); speaking = false; }
 };
 $("skip").onclick = () => speechSynthesis.cancel();
-
-if (nick && location.hash === "#direkt") enter(nick);
 </script>
 </body>
 </html>
