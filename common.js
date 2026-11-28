@@ -15,7 +15,7 @@ export const APP_V = 4;
 export const COOLDOWN = { msg: 60, sticker: 60, fx: 60, donate: 600, ban: 0 }; // saniye (moderatörler hariç)
 export const MUTE_MINUTES = 5;
 // Para sistemi (Twitch kanal puanı gibi): herkes 0 ₺ ile başlar, sayfa açık kaldıkça kazanır. Moderatörde sınırsız.
-export const EARN = { amount: 15, everyMinutes: 5 };
+export const EARN = { amount: 50, everyMinutes: 5 };
 
 export const ROLES = {
   mod:    { label: "Moderatör", icon: "🔨", color: "#4aa3ff" },
