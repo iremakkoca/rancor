@@ -21,6 +21,18 @@
   .msg.out { opacity: 0; }
   @keyframes in { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
 
+  /* Anket kartı (sağ üst, sohbetin üstünde) */
+  #poll { position: absolute; right: 18px; top: 18px; width: var(--w, 380px); color: #fff; padding: 12px 14px; border-radius: 14px;
+    background: rgba(10,12,22,.82); border: 2px solid #4a90d2; box-shadow: 0 10px 30px rgba(0,0,0,.45); animation: in .4s ease-out; }
+  #poll.hidden { display: none; }
+  .p-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; color: #8cc4ff; }
+  .p-q { font-size: 20px; font-weight: 800; margin: 4px 0 8px; line-height: 1.25; }
+  .p-opt { position: relative; margin: 5px 0; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.08); overflow: hidden; font-size: 16px; font-weight: 600; }
+  .p-bar { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, rgba(227,10,23,.75), rgba(74,144,210,.75)); transition: width .6s ease; }
+  .p-opt span { position: relative; display: flex; justify-content: space-between; gap: 8px; }
+  .p-opt.win { outline: 2px solid #ffd34d; }
+  .p-foot { font-size: 12px; opacity: .75; margin-top: 6px; }
+
   /* Bağış kutusu */
   #donations { position: absolute; top: 8%; left: 50%; transform: translateX(-50%); }
   .donation {
@@ -48,9 +60,10 @@
 </head>
 <body>
 <div id="donations"></div>
+<div id="poll" class="hidden"></div>
 <div id="chat"></div>
 <script type="module">
-import { listen, renderMessage, playEffect, donationCard, isNew, SHARED_CSS } from "./common.js";
+import { listen, renderMessage, playEffect, donationCard, isNew, SHARED_CSS, watchPoll, watchVotes, tally, pollOver, serverNow } from "./common.js?v=5";
 
 function banCard(m) {
   const box = document.createElement("div"); box.className = "bancard";
@@ -76,7 +89,7 @@ function nextDonation() {
   const m = dq.shift();
   const card = m.kind === "ban" ? banCard(m) : donationCard(m);
   dbox.append(card);
-  if (m.kind === "donate") playEffect("para");
+  if (m.kind === "donate") { playEffect("para"); playEffect("alkis"); }
   setTimeout(() => { card.classList.add("leave"); setTimeout(() => { card.remove(); dBusy = false; nextDonation(); }, 500); }, 8000);
 }
 
@@ -91,6 +104,48 @@ listen(m => {
   const el = chat.querySelector(`[data-id="${CSS.escape(id)}"]`);
   el && el.remove();
 }, 12);
+
+// ---------- Anket ----------
+const pollEl = document.getElementById("poll");
+let poll = null, votes = {}, stopVotes = null, hideTimer = null;
+watchPoll(p => {
+  poll = p;
+  if (stopVotes) { stopVotes(); stopVotes = null; }
+  votes = {};
+  if (p) stopVotes = watchVotes(p.id, v => { votes = v; drawPoll(); });
+  drawPoll();
+});
+function drawPoll() {
+  clearTimeout(hideTimer);
+  if (!poll) { pollEl.classList.add("hidden"); chat.style.maxHeight = ""; return; }
+  const { counts, total, pct } = tally(poll, votes);
+  const over = pollOver(poll);
+  const max = Math.max(...counts);
+  pollEl.replaceChildren();
+  const head = document.createElement("div"); head.className = "p-head";
+  const left = poll.ends && !over ? Math.max(0, Math.ceil((poll.ends - serverNow()) / 1000)) : null;
+  head.append(Object.assign(document.createElement("span"), { textContent: over ? "📊 ANKET BİTTİ" : "📊 ANKET" }),
+              Object.assign(document.createElement("span"), { textContent: left !== null ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "" }));
+  const q = document.createElement("div"); q.className = "p-q"; q.textContent = poll.q;
+  pollEl.append(head, q);
+  poll.opts.forEach((o, i) => {
+    const row = document.createElement("div"); row.className = "p-opt" + (over && total && counts[i] === max ? " win" : "");
+    const bar = document.createElement("div"); bar.className = "p-bar"; bar.style.width = pct[i] + "%";
+    const sp = document.createElement("span");
+    sp.append(Object.assign(document.createElement("b"), { textContent: `${i + 1}. ${o}` }), Object.assign(document.createElement("em"), { textContent: `${pct[i]}% (${counts[i]})` }));
+    row.append(bar, sp); pollEl.append(row);
+  });
+  pollEl.append(Object.assign(document.createElement("div"), { className: "p-foot", textContent: `${total} oy · siteden oy ver` }));
+  pollEl.classList.remove("hidden");
+  chat.style.maxHeight = `calc(100vh - ${pollEl.offsetHeight + 54}px)`;   // sohbet anketin altına sığsın
+  if (over) hideTimer = setTimeout(() => { pollEl.classList.add("hidden"); chat.style.maxHeight = ""; }, 30000);  // bitince 30 sn kalır
+}
+setInterval(() => {
+  if (!poll) return;
+  const over = pollOver(poll);
+  if (!over && poll.ends) drawPoll();                                              // geri sayım
+  else if (over && pollEl.dataset.ended !== poll.id) { pollEl.dataset.ended = poll.id; drawPoll(); }  // süre doldu
+}, 1000);
 </script>
 </body>
 </html>

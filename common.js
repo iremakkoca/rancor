@@ -77,6 +77,27 @@ export const watchMutes = cb => onValue(ref(db, "mutes"), s => cb(s.val() || {})
 export const BAN_FOREVER = 32503680000000; // yıl 3000
 export const banUser = name => set(ref(db, "mutes/" + muteKey(name)), BAN_FOREVER);
 
+// ---------- Anket ----------
+const pollRef = ref(db, "poll");
+export const watchPoll = cb => onValue(pollRef, s => cb(s.val()));
+export const watchVotes = (pollId, cb) => onValue(ref(db, "votes/" + pollId), s => cb(s.val() || {}));
+export async function startPoll({ q, opts, minutes, by }) {
+  await remove(ref(db, "votes"));                       // eski oyları temizle
+  const id = "p" + Date.now();
+  await set(pollRef, { id, q, opts, by, t: serverNow(), ends: minutes ? serverNow() + minutes * 60000 : 0, closed: false });
+  return id;
+}
+export const closePoll = () => set(ref(db, "poll/closed"), true);
+export const removePoll = () => remove(pollRef);
+export const castVote = (pollId, voter, idx) => set(ref(db, `votes/${pollId}/${voter}`), idx);
+export function tally(poll, votes) {
+  const counts = poll.opts.map(() => 0);
+  for (const v of Object.values(votes || {})) if (counts[v] !== undefined) counts[v]++;
+  const total = counts.reduce((a, b) => a + b, 0);
+  return { counts, total, pct: counts.map(c => (total ? Math.round(c * 100 / total) : 0)) };
+}
+export const pollOver = p => p && (p.closed || (p.ends && serverNow() >= p.ends));
+
 // Cüzdan (takma ada göre)
 const walletRef = name => ref(db, "wallets/" + muteKey(name));
 export const watchWallet = (name, cb) => onValue(walletRef(name), s => cb(s.val() || 0));
@@ -210,6 +231,8 @@ export function playEffect(type) {
 
   if (type === "konfeti") {
     confetti(160, ["#ff3b5c", "#ffd34d", "#4aa3ff", "#3ddc84", "#b07cff", "#ff8a3d", "#ffffff"]);
+  } else if (type === "alkis") {
+    rain(["👏"], 40, true, [36, 70]);
   } else if (type === "kalp") {
     rain(["💖", "❤️", "💕", "💗"], 50, true);
   } else if (type === "ates") {
