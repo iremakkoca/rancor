@@ -36,10 +36,10 @@ export const EFFECTS = {
   havai:     { label: "Havai fişek",  icon: "🎆", price: 40 },
   rancor:    { label: "Rancor",       img: "rancor-logo.png", price: 45 },
   orbitrary: { label: "Orbitrary",    img: "orbitrary-icon.png", price: 45 },
-  bereli:    { label: "Bereli",       img: "fx-bereli.jpg", photo: true, price: 60 },
-  veba:      { label: "Veba Doktoru", img: "fx-veba.jpg", photo: true, price: 60 },
-  vesikalik: { label: "Vesikalık",    img: "fx-vesikalik.jpg", photo: true, price: 60 },
-  makas:     { label: "Makas Eller",  img: "fx-makas.jpg", photo: true, price: 60 },
+  bereli:    { label: "Bereli",       img: "bereli.jpg", photo: true, price: 60 },
+  veba:      { label: "Veba Doktoru", img: "veba.jpg", photo: true, price: 60 },
+  vesikalik: { label: "Vesikalık",    img: "vesikalik.jpg", photo: true, price: 60 },
+  makas:     { label: "Makas Eller",  img: "makas.jpg", photo: true, price: 60 },
 };
 export const CURRENCIES = { TL: "₺", USD: "$", EUR: "€" };
 export const CUR_WORDS = { TL: "lira", USD: "dolar", EUR: "euro" };
