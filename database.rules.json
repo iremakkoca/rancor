@@ -9,6 +9,10 @@
         ".validate": "newData.isNumber()"
       }
     },
+    "wallets": {
+      ".read": true,
+      "$name": { ".write": true, ".validate": "newData.isNumber() && newData.val() >= 0" }
+    },
     "messages": {
       ".read": true,
       ".write": "!newData.exists()",
@@ -20,9 +24,11 @@
         "hl":     { ".validate": "newData.isBoolean()" },
         "t":      { ".validate": "newData.isNumber() && newData.val() <= now" },
         "role":   { ".validate": "newData.isString() && newData.val().matches(/^(mod|fan|koruma|asker|disci)$/)" },
-        "kind":   { ".validate": "newData.isString() && newData.val().matches(/^(msg|sticker|fx|donate)$/)" },
+        "kind":   { ".validate": "newData.isString() && newData.val().matches(/^(msg|sticker|fx|donate|ban)$/)" },
         "amount": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000" },
         "cur":    { ".validate": "newData.isString() && newData.val().matches(/^(TL|USD|EUR)$/)" },
+        "target": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
+        "dur":    { ".validate": "newData.isNumber() && newData.val() >= 0" },
         "$other": { ".validate": false }
       }
     }

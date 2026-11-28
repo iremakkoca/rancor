@@ -34,6 +34,14 @@
   .d-name { font-size: 40px; font-weight: 800; line-height: 1.1; margin-top: 4px; }
   .d-amount { font-size: 54px; font-weight: 800; color: #ffd34d; line-height: 1.1; }
   .d-text { font-size: 24px; margin-top: 6px; }
+  .bancard { min-width: 380px; max-width: 720px; text-align: center; color: #fff; padding: 14px 30px 16px; border-radius: 18px;
+    background: linear-gradient(135deg, rgba(120,0,10,.94), rgba(40,0,0,.94)); border: 3px solid #ff3b4e;
+    box-shadow: 0 0 40px rgba(255,40,60,.5), 0 20px 50px rgba(0,0,0,.5); text-shadow: 0 2px 4px #000; animation: dIn .5s cubic-bezier(.2,1.6,.4,1) both; }
+  .bancard.leave { animation: dOut .5s ease-in both; }
+  .b-top { font-size: 15px; letter-spacing: 3px; font-weight: 800; color: #ff9aa5; }
+  .b-name { font-size: 38px; font-weight: 800; line-height: 1.15; }
+  .b-reason { font-size: 22px; margin-top: 4px; }
+  .b-by { font-size: 14px; opacity: .8; margin-top: 4px; }
   @keyframes dIn { from { opacity: 0; transform: scale(.4) translateY(-40px); } to { opacity: 1; transform: none; } }
   @keyframes dOut { to { opacity: 0; transform: scale(.8) translateY(-30px); } }
 </style>
@@ -43,6 +51,13 @@
 <div id="chat"></div>
 <script type="module">
 import { listen, renderMessage, playEffect, donationCard, isNew, SHARED_CSS } from "./common.js";
+
+function banCard(m) {
+  const box = document.createElement("div"); box.className = "bancard";
+  const parts = [["b-top", m.dur ? `🔇 ${m.dur} DAKİKA SUSTURULDU` : "⛔ BANLANDI"], ["b-name", m.target], ["b-reason", "Sebep: " + m.text], ["b-by", "Moderatör: " + m.name]];
+  for (const [c, t] of parts) { const d = document.createElement("div"); d.className = c; d.textContent = t; box.append(d); }
+  return box;
+}
 
 document.head.insertAdjacentHTML("beforeend", `<style>${SHARED_CSS}</style>`);
 const params = new URLSearchParams(location.search);
@@ -58,15 +73,16 @@ const dq = []; let dBusy = false;
 function nextDonation() {
   if (dBusy || !dq.length) return;
   dBusy = true;
-  const card = donationCard(dq.shift());
+  const m = dq.shift();
+  const card = m.kind === "ban" ? banCard(m) : donationCard(m);
   dbox.append(card);
-  playEffect("para");
+  if (m.kind === "donate") playEffect("para");
   setTimeout(() => { card.classList.add("leave"); setTimeout(() => { card.remove(); dBusy = false; nextDonation(); }, 500); }, 8000);
 }
 
 listen(m => {
   if (m.kind === "fx") { if (isNew(m)) playEffect(m.text); return; }   // efektler sohbette yazmaz
-  if (m.kind === "donate" && isNew(m)) { dq.push(m); nextDonation(); }
+  if ((m.kind === "donate" || m.kind === "ban") && isNew(m)) { dq.push(m); nextDonation(); }
   const div = renderMessage(m, { iconOnly: true });
   chat.append(div);
   while (chat.children.length > MAX) chat.firstChild.remove();

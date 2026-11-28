@@ -130,6 +130,13 @@
   .tts-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
   .tts-bar select { background: rgba(0,0,0,.35); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; font: inherit; max-width: 260px; }
   #voiceHint { color: #f5c84b; }
+  .wallet { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; padding: 6px 12px; border-radius: 14px;
+    background: rgba(255,211,77,.08); border: 1px solid rgba(255,211,77,.4); }
+  .wallet b { color: #ffd34d; font-size: 16px; }
+  .wallet small { font-size: 11px; color: var(--muted); }
+  .fxpick .price { font-size: 12px; color: #ffd34d; font-weight: 700; }
+  .fxpick.photo img { width: 46px; height: 46px; object-fit: cover; border-radius: 10px; }
+  .msg.kind-ban { background: rgba(255,59,78,.1); border: 1px solid rgba(255,59,78,.45); }
   @media (max-width: 520px) { .roles { grid-template-columns: repeat(3, 1fr); } }
 </style>
 </head>
@@ -164,11 +171,12 @@
       <small id="who"></small>
     </div>
     <div class="spacer"></div>
+    <div class="wallet" title="Sayfa açık kaldıkça para kazanırsın. Efekt ve bağışlar buradan harcanır."><b id="walletAmt">💰 0 ₺</b><small id="walletNext"></small></div>
     <button id="ttsChip" class="chip" title="Mesajları sırayla sesli okur">🔇 Sesli okuma kapalı</button>
     <button id="changeNick" class="chip">✏️ Profil</button>
   </div>
   <div id="modBar" class="modbar hidden">
-    🔨 Moderatör araçları: mesajın üstüne gel → 🗑 sil / 🔇 5 dk sustur
+    🔨 Moderatör: mesajın üstüne gel → 🗑 sil · 🔇 5 dk sustur · ⛔ banla (sebep yayında görünür)
     <span class="spacer"></span>
     <span id="mutedList"></span>
     <button class="chip" id="clearBtn">🧹 Sohbeti temizle</button>
@@ -186,7 +194,7 @@
     <div id="stickerPanel" class="panel hidden"><h4>ÇIKARTMA GÖNDER</h4><div class="grid" id="stickerGrid"></div></div>
     <div id="fxPanel" class="panel hidden"><h4>EFEKT GÖNDER — yayın ekranında patlar 💥</h4><div class="grid fxgrid" id="fxGrid"></div></div>
     <div id="donPanel" class="panel hidden">
-      <h4>BAĞIŞ GÖNDER 💸 — yayında büyük bağış uyarısı çıkar</h4>
+      <h4>BAĞIŞ GÖNDER 💸 — yayında büyük bağış uyarısı çıkar. Tutar bakiyenden düşer.</h4>
       <div class="donrow">
         <input id="donAmount" class="field" type="number" min="1" max="1000000" placeholder="Miktar">
         <select id="donCur" class="field"><option value="TL">₺ TL</option><option value="USD">$ USD</option><option value="EUR">€ EUR</option></select>
@@ -209,6 +217,7 @@
 <script type="module">
 import {
   listen, sendMessage, deleteMessage, clearChat, muteUser, unmuteUser, watchMutes, muteKey, serverNow,
+  banUser, BAN_FOREVER, watchWallet, earn, spend, EARN,
   renderMessage, playEffect, isNew, stickerEl,
   ROLES, STICKERS, EFFECTS, CUR_WORDS, COOLDOWN, MOD_PASSWORD, MUTE_MINUTES, SHARED_CSS
 } from "./common.js";
@@ -255,6 +264,9 @@ function enter() {
   const r = ROLES[role];
   $("who").textContent = `${r.icon} ${r.label} · ${nick}`;
   $("modBar").classList.toggle("hidden", !isMod);
+  $("donCur").classList.toggle("hidden", !isMod);
+  if (!isMod) $("donCur").value = "TL";
+  startWallet();
   document.body.classList.toggle("is-mod", isMod);
   $("welcome").classList.add("hidden");
   $("chatView").classList.remove("hidden");
@@ -286,7 +298,7 @@ function renderMutedList() {
     if (until <= serverNow()) continue;
     const b = document.createElement("button");
     b.className = "chip"; b.title = "Susturmayı kaldır";
-    b.textContent = `🔇 ${k} ✕`;
+    b.textContent = `${until >= BAN_FOREVER ? "⛔" : "🔇"} ${k} ✕`;
     b.onclick = () => unmuteUser(k);
     box.append(b);
   }
@@ -303,21 +315,30 @@ listen(m => {
   const tools = document.createElement("div");
   tools.className = "modtools";
   const del = document.createElement("button"); del.textContent = "🗑 Sil"; del.onclick = () => deleteMessage(m.id);
-  const mute = document.createElement("button"); mute.textContent = `🔇 ${MUTE_MINUTES} dk`; mute.onclick = () => muteUser(m.name);
-  tools.append(del, mute);
+  const mute = document.createElement("button"); mute.textContent = `🔇 ${MUTE_MINUTES} dk`; mute.onclick = () => punish(m.name, MUTE_MINUTES);
+  const ban = document.createElement("button"); ban.textContent = "⛔ Ban"; ban.onclick = () => punish(m.name, 0);
+  tools.append(del, mute, ban);
+  if (m.kind === "ban") tools.replaceChildren(del);
   div.append(tools);
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   box.append(div);
   els.set(m.id, div);
   while (box.children.length > 200) box.firstChild.remove();
   if (atBottom) box.scrollTop = box.scrollHeight;
-  if (isNew(m) && (m.kind === "msg" || m.kind === "donate")) enqueue(m);
+  if (isNew(m) && (m.kind === "msg" || m.kind === "donate" || m.kind === "ban")) enqueue(m);
 }, id => {
   const el = els.get(id);
   if (el) { el.remove(); els.delete(id); }
 }, 50);
 // Moderatör olmayanlarda araçlar görünmesin
 document.head.insertAdjacentHTML("beforeend", `<style>body:not(.is-mod) .modtools { display: none !important; }</style>`);
+// Susturma / ban: sebep sorulur, yayında duyurulur
+async function punish(target, minutes) {
+  const reason = prompt(`${target} ${minutes ? minutes + " dk susturulacak" : "banlanacak"}. Sebep:`, "");
+  if (reason === null) return;
+  if (minutes) await muteUser(target); else await banUser(target);
+  await sendMessage({ name: nick, role, kind: "ban", target: target.slice(0, 24), dur: minutes, text: (reason.trim() || "Belirtilmedi").slice(0, 200) });
+}
 $("clearBtn").onclick = () => { if (confirm("Tüm sohbet silinsin mi? (Yayın ekranından da gider)")) clearChat(); };
 
 // ---------- Gönderme + bekleme süreleri ----------
@@ -353,6 +374,44 @@ $("sendForm").addEventListener("submit", async e => {
   $("text").focus();
 });
 
+// Parayla gönderilenler (efekt, bağış): moderatör bedava
+async function paidSend(kind, data, cost) {
+  $("err").textContent = "";
+  if (!isMod) {
+    if (cdLeft(kind) > 0) { $("err").textContent = `Biraz bekle: ${Math.ceil(cdLeft(kind) / 1000)} sn`; return false; }
+    if (balance < cost) { $("err").textContent = `Yetersiz bakiye: ${cost} ₺ lazım, sende ${balance} ₺ var.`; return false; }
+    if (!(await spend(nick, cost))) { $("err").textContent = "Yetersiz bakiye."; return false; }
+  }
+  const ok = await send(kind, data);
+  if (!ok && !isMod) await earn(nick, cost);  // gönderilemediyse parayı iade et
+  return ok;
+}
+
+// ---------- Cüzdan: sayfa açık kaldıkça para kazan ----------
+let balance = 0, walletStop = null;
+function startWallet() {
+  if (walletStop) walletStop();
+  walletStop = watchWallet(nick, v => { balance = v; drawWallet(); });
+}
+const nextKey = () => "rancor_next_earn_" + muteKey(nick);
+function drawWallet() {
+  if (isMod) { $("walletAmt").textContent = "💰 ∞ ₺"; $("walletNext").textContent = "moderatör: sınırsız"; return; }
+  $("walletAmt").textContent = `💰 ${balance} ₺`;
+  const left = Math.max(0, Number(store.get(nextKey(), 0)) - Date.now());
+  const s = Math.ceil(left / 1000);
+  $("walletNext").textContent = `+${EARN.amount} ₺ → ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+setInterval(async () => {
+  if (!nick || isMod || $("chatView").classList.contains("hidden")) return;
+  const next = Number(store.get(nextKey(), 0));
+  if (!next) { store.set(nextKey(), Date.now() + EARN.everyMinutes * 60000); return; }
+  if (Date.now() >= next) {
+    store.set(nextKey(), Date.now() + EARN.everyMinutes * 60000);
+    try { await earn(nick, EARN.amount); } catch {}
+  }
+  drawWallet();
+}, 1000);
+
 // ---------- Paneller ----------
 for (const s of STICKERS) {
   const b = document.createElement("button");
@@ -364,18 +423,20 @@ for (const s of STICKERS) {
 }
 for (const [key, fx] of Object.entries(EFFECTS)) {
   const b = document.createElement("button");
-  b.type = "button"; b.className = "pick fxpick";
+  b.type = "button"; b.className = "pick fxpick" + (fx.photo ? " photo" : "");
   if (fx.img) { const i = document.createElement("img"); i.src = fx.img; b.append(i); }
   else { const s = document.createElement("span"); s.textContent = fx.icon; b.append(s); }
   b.append(fx.label);
-  b.onclick = async () => { if (await send("fx", { text: key })) togglePanel(null); };
+  const pr = document.createElement("span"); pr.className = "price"; pr.textContent = `${fx.price} ₺`; b.append(pr);
+  b.onclick = async () => { if (await paidSend("fx", { text: key }, fx.price)) togglePanel(null); };
   $("fxGrid").append(b);
 }
 $("donSend").onclick = async () => {
   const amount = Math.round(Number($("donAmount").value));
   if (!(amount >= 1 && amount <= 1000000)) { $("err").textContent = "Geçerli bir miktar yaz (1 – 1.000.000)"; return; }
   const text = $("donText").value.trim() || "Bağış!";
-  if (await send("donate", { text, amount, cur: $("donCur").value })) {
+  const cur = isMod ? $("donCur").value : "TL";
+  if (await paidSend("donate", { text, amount, cur }, amount)) {
     $("donAmount").value = ""; $("donText").value = ""; togglePanel(null);
   }
 };
@@ -410,6 +471,7 @@ if ("speechSynthesis" in window) { speechSynthesis.onvoiceschanged = loadVoices;
 function enqueue(m) { if (ttsOn) { queue.push(m); next(); } }
 function sayText(m) {
   if (m.kind === "donate") return `${m.name} ${m.amount} ${CUR_WORDS[m.cur] || "lira"} bağışladı. ${m.text}`;
+  if (m.kind === "ban") return `${m.target} ${m.dur ? m.dur + " dakika susturuldu" : "banlandı"}. Sebep: ${m.text}`;
   return $("sayName").checked ? `${m.name} demiş ki: ${m.text}` : m.text;
 }
 function next() {

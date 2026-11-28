@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
-  getDatabase, ref, push, set, remove, query, limitToLast, onChildAdded, onChildRemoved, onValue, serverTimestamp
+  getDatabase, ref, push, set, remove, query, limitToLast, onChildAdded, onChildRemoved, onValue, serverTimestamp, runTransaction
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 import { firebaseConfig } from "./config.js";
 
@@ -10,8 +10,10 @@ const messagesRef = ref(db, "messages");
 
 // ---------- Ayarlar ----------
 export const MOD_PASSWORD = "0811";
-export const COOLDOWN = { msg: 30, sticker: 60, fx: 60, donate: 60 }; // saniye (moderatörler hariç)
+export const COOLDOWN = { msg: 60, sticker: 60, fx: 60, donate: 600, ban: 0 }; // saniye (moderatörler hariç)
 export const MUTE_MINUTES = 5;
+// Para sistemi (Twitch kanal puanı gibi): herkes 0 ₺ ile başlar, sayfa açık kaldıkça kazanır. Moderatörde sınırsız.
+export const EARN = { amount: 15, everyMinutes: 5 };
 
 export const ROLES = {
   mod:    { label: "Moderatör", icon: "🔨", color: "#4aa3ff" },
@@ -23,14 +25,20 @@ export const ROLES = {
 // Resimli çıkartmalar: büyük harfli kimlikler
 export const IMG_STICKERS = { RANCOR: "rancor-logo.png", ORBIT: "orbitrary-icon.png" };
 export const STICKERS = ["RANCOR", "ORBIT", "😂", "🔥", "💀", "😭", "👍", "❤️", "🤡", "🎉", "👑", "🦖", "😎", "🤝", "🫡", "GG", "EZ", "F"];
+// price: ₺ cinsinden fiyat. Fotoğraflı efektlerin adlarını buradan değiştirebilirsin (label).
 export const EFFECTS = {
-  konfeti:   { label: "Konfeti",      icon: "🎉" },
-  kalp:      { label: "Kalpler",      icon: "💖" },
-  ates:      { label: "Ateş",         icon: "🔥" },
-  para:      { label: "Para yağmuru", icon: "💸" },
-  havai:     { label: "Havai fişek",  icon: "🎆" },
-  rancor:    { label: "Rancor",       img: "rancor-logo.png" },
-  orbitrary: { label: "Orbitrary",    img: "orbitrary-icon.png" },
+  konfeti:   { label: "Konfeti",      icon: "🎉", price: 30 },
+  kalp:      { label: "Kalpler",      icon: "💖", price: 30 },
+  ates:      { label: "Ateş",         icon: "🔥", price: 30 },
+  para:      { label: "Para yağmuru", icon: "💸", price: 30 },
+  havai:     { label: "Havai fişek",  icon: "🎆", price: 40 },
+  rancor:    { label: "Rancor",       img: "rancor-logo.png", price: 45 },
+  orbitrary: { label: "Orbitrary",    img: "orbitrary-icon.png", price: 45 },
+  bereli:    { label: "Bereli",       img: "fx/bereli.jpg", photo: true, price: 60 },
+  veba:      { label: "Veba Doktoru", img: "fx/veba.jpg", photo: true, price: 60 },
+  vesikalik: { label: "Vesikalık",    img: "fx/vesikalik.jpg", photo: true, price: 60 },
+  makas:     { label: "Makas Eller",  img: "fx/makas.jpg", photo: true, price: 60 },
+  kart:      { label: "Faşistirem",   img: "fx/kart.jpg", photo: true, price: 60 },
 };
 export const CURRENCIES = { TL: "₺", USD: "$", EUR: "€" };
 export const CUR_WORDS = { TL: "lira", USD: "dolar", EUR: "euro" };
@@ -62,6 +70,18 @@ export const muteKey = name => name.toLowerCase().replace(/[.$#\[\]\/]/g, "_");
 export const muteUser = name => set(ref(db, "mutes/" + muteKey(name)), serverNow() + MUTE_MINUTES * 60000);
 export const unmuteUser = name => remove(ref(db, "mutes/" + muteKey(name)));
 export const watchMutes = cb => onValue(ref(db, "mutes"), s => cb(s.val() || {}));
+export const BAN_FOREVER = 32503680000000; // yıl 3000
+export const banUser = name => set(ref(db, "mutes/" + muteKey(name)), BAN_FOREVER);
+
+// Cüzdan (takma ada göre)
+const walletRef = name => ref(db, "wallets/" + muteKey(name));
+export const watchWallet = (name, cb) => onValue(walletRef(name), s => cb(s.val() || 0));
+export const earn = (name, amount) => runTransaction(walletRef(name), cur => (cur || 0) + amount);
+// Yeterli para varsa düşer, yoksa false döner
+export async function spend(name, cost) {
+  const r = await runTransaction(walletRef(name), cur => ((cur || 0) >= cost ? (cur || 0) - cost : undefined));
+  return r.committed;
+}
 
 export function nameColor(name) {
   let h = 0;
@@ -105,6 +125,14 @@ export function renderMessage(m, { iconOnly = false } = {}) {
   b.style.color = nameColor(m.name);
   div.append(badge(m.role, iconOnly), b);
 
+  if (m.kind === "ban") {
+    div.innerHTML = "";
+    div.className = "msg kind-ban";
+    div.dataset.id = m.id;
+    const what = m.dur ? `${m.dur} dk susturuldu` : "banlandı";
+    div.textContent = `⛔ ${m.target} ${what} (${m.name}) — Sebep: ${m.text}`;
+    return div;
+  }
   if (m.kind === "sticker") {
     div.append(stickerEl(m.text));
   } else if (m.kind === "donate") {
@@ -126,6 +154,7 @@ export const SHARED_CSS = `
   .sticker.img { width:1.9em; height:1.9em; object-fit:contain; font-size:inherit; }
   .sticker.word { font-weight:900; font-size:1.6em; background:linear-gradient(90deg,#ff5a73,#ffd34d); -webkit-background-clip:text; background-clip:text; color:transparent; letter-spacing:2px; text-shadow:none; filter:drop-shadow(0 2px 2px rgba(0,0,0,.7)); }
   .donline { color:#ffd34d; font-weight:800; }
+  .msg.kind-ban { color:#ff8a98; font-weight:700; }
   @keyframes stk { from { transform: scale(0) rotate(-20deg); } to { transform: none; } }
 `;
 
@@ -205,7 +234,103 @@ export function playEffect(type) {
     rain(["orbitrary-icon.png", "✦"], 34, false, [28, 50], "#5ac8ff");
     confetti(60, ["#5ac8ff", "#e8edf5", "#2f8fd8"]);
   }
-  setTimeout(() => layer.remove(), 7000);
+  else if (EFFECTS[type] && EFFECTS[type].photo) photoEffect(type, { add, img, rain, confetti, layer, W, H, R });
+  setTimeout(() => layer.remove(), 7500);
+}
+
+// ---------- Fotoğraflı efektler (her fotoğrafa kendi teması) ----------
+function photoEffect(type, { add, img, rain, confetti, layer, W, H, R }) {
+  const src = EFFECTS[type].img;
+  const ph = Math.min(H * .62, 560);                       // foto yüksekliği
+  const frame = (extra = "") => {                          // çerçeveli foto
+    const i = img(src);
+    i.style.cssText = "";
+    return [i, `height:${ph}px;width:auto;border-radius:18px;border:5px solid #fff;box-shadow:0 20px 60px rgba(0,0,0,.6);${extra}`];
+  };
+  const center = (w) => `translate(${W / 2 - w / 2}px,${H / 2 - ph / 2}px)`;
+  const flash = (color, delay = 0) => add("", `width:${W}px;height:${H}px;background:${color}`,
+    [{ opacity: 0 }, { opacity: .85, offset: .15 }, { opacity: 0 }], { duration: 700, delay });
+  const dim = (op = .55, dur = 6000) => add("", `width:${W}px;height:${H}px;background:#000`,
+    [{ opacity: 0 }, { opacity: op, offset: .1 }, { opacity: op, offset: .85 }, { opacity: 0 }], { duration: dur });
+  const approxW = ph * .8;
+
+  if (type === "bereli") {
+    // Havalı giriş: yandan kayarak gelir, "😎" yağar, flaş
+    const [i, css] = frame();
+    const w = ph * 1.72;
+    add(i, css, [
+      { transform: `translate(${-w}px,${H / 2 - ph / 2}px) rotate(-8deg)` },
+      { transform: `${center(w)} rotate(3deg)`, offset: .18 },
+      { transform: `${center(w)} rotate(0deg) scale(1.03)`, offset: .8 },
+      { transform: `translate(${W + 50}px,${H / 2 - ph / 2}px) rotate(8deg)` }], { duration: 5200, easing: "ease-in-out" });
+    flash("#fff", 900);
+    rain(["😎", "🕶️", "👉"], 40, false, [36, 64]);
+  } else if (type === "veba") {
+    // Karanlık + sis: ekran kararır, foto aşağıdan yavaşça yükselir, mikrop yağar
+    dim(.7, 6500);
+    const [i, css] = frame("border-color:#3a3a3a;filter:contrast(1.1) saturate(.6) drop-shadow(0 0 40px rgba(90,255,120,.35))");
+    add(i, css, [
+      { transform: `translate(${W / 2 - approxW / 2}px,${H + 20}px) scale(.9)`, opacity: 0 },
+      { transform: `${center(approxW)} scale(1)`, opacity: 1, offset: .3 },
+      { transform: `${center(approxW)} scale(1.08)`, opacity: 1, offset: .85 },
+      { transform: `${center(approxW)} scale(1.15)`, opacity: 0 }], { duration: 6500, easing: "ease-out" });
+    for (let k = 0; k < 14; k++) {  // yeşilimsi sis bulutları
+      const y = H * (.4 + R() * .6), s = 300 + R() * 300;
+      add("", `width:${s}px;height:${s * .5}px;border-radius:50%;background:radial-gradient(rgba(120,255,140,.18),transparent 70%)`,
+        [{ transform: `translate(${-s + R() * W}px,${y}px)`, opacity: 0 }, { opacity: 1, offset: .3 },
+         { transform: `translate(${R() * W}px,${y - 60}px)`, opacity: 0 }], { duration: 5500 + R() * 1500, delay: R() * 800 });
+    }
+    rain(["🦠", "💀", "🕯️"], 36, true, [28, 50]);
+  } else if (type === "vesikalik") {
+    // Fotoğraf çekimi: flaş patlar, foto polaroid gibi döner gelir, parıltılar
+    flash("#fff", 0); flash("#fff", 350);
+    const [i, css] = frame("border-width:14px;border-bottom-width:46px;border-radius:6px");
+    add(i, css, [
+      { transform: `${center(approxW)} rotate(-25deg) scale(.2)`, opacity: 0 },
+      { transform: `${center(approxW)} rotate(4deg) scale(1.05)`, opacity: 1, offset: .2 },
+      { transform: `${center(approxW)} rotate(-2deg) scale(1)`, opacity: 1, offset: .85 },
+      { transform: `${center(approxW)} rotate(-2deg) scale(.9)`, opacity: 0 }], { duration: 5500, easing: "cubic-bezier(.2,1.2,.4,1)" });
+    rain(["✨", "📸", "💫"], 34, false, [26, 46]);
+  } else if (type === "makas") {
+    // Makas Eller: ekranda çapraz kesik izleri, foto ortada, makaslar uçar
+    const [i, css] = frame("border-color:#cfd6df");
+    add(i, css, [
+      { transform: `${center(approxW * .6)} scale(.3)`, opacity: 0 },
+      { transform: `${center(approxW * .6)} scale(1)`, opacity: 1, offset: .15 },
+      { transform: `${center(approxW * .6)} scale(1)`, opacity: 1, offset: .85 },
+      { transform: `${center(approxW * .6)} scale(1.1)`, opacity: 0 }], { duration: 5600, easing: "ease-out" });
+    for (let k = 0; k < 6; k++) {   // kesik çizgileri
+      const len = Math.hypot(W, H), ang = (k % 2 ? 1 : -1) * (25 + R() * 20), y = H * (.15 + R() * .7);
+      add("", `width:${len}px;height:4px;background:linear-gradient(90deg,transparent,#fff,#cfe8ff,transparent);box-shadow:0 0 14px #9fd3ff;transform-origin:0 50%`,
+        [{ transform: `translate(${-len * .2}px,${y}px) rotate(${ang}deg) scaleX(0)`, opacity: 1 },
+         { transform: `translate(${-len * .2}px,${y}px) rotate(${ang}deg) scaleX(1)`, opacity: 1, offset: .3 },
+         { transform: `translate(${-len * .2}px,${y}px) rotate(${ang}deg) scaleX(1)`, opacity: 0 }],
+        { duration: 900, delay: 300 + k * 420, easing: "ease-out" });
+    }
+    for (let k = 0; k < 16; k++) {  // dönen makaslar
+      const y = R() * H, fs = 40 + R() * 40;
+      add("✂️", `font-size:${fs}px`,
+        [{ transform: `translate(${-100}px,${y}px) rotate(0deg)` },
+         { transform: `translate(${W + 100}px,${y + (R() - .5) * 300}px) rotate(${720 + R() * 720}deg)` }],
+        { duration: 1600 + R() * 1400, delay: R() * 3500, easing: "ease-in-out" });
+    }
+  } else if (type === "kart") {
+    // Efsanevi kart açılışı: altın parıltı, kart 3D dönerek gelir, kurukafa yağar
+    add("", `width:${ph * 1.6}px;height:${ph * 1.6}px;border-radius:50%;background:radial-gradient(rgba(255,200,60,.55),transparent 65%)`,
+      [{ transform: `translate(${W / 2 - ph * .8}px,${H / 2 - ph * .8}px) scale(.2)`, opacity: 0 },
+       { transform: `translate(${W / 2 - ph * .8}px,${H / 2 - ph * .8}px) scale(1.1)`, opacity: 1, offset: .25 },
+       { transform: `translate(${W / 2 - ph * .8}px,${H / 2 - ph * .8}px) scale(1)`, opacity: .8, offset: .85 },
+       { opacity: 0 }], { duration: 6000 });
+    const [i, css] = frame("border:none;border-radius:22px;box-shadow:0 0 50px rgba(255,190,40,.8)");
+    const w = ph * .725;
+    add(i, css, [
+      { transform: `${center(w)} perspective(900px) rotateY(900deg) scale(.2)`, opacity: 0 },
+      { transform: `${center(w)} perspective(900px) rotateY(0deg) scale(1.08)`, opacity: 1, offset: .3 },
+      { transform: `${center(w)} perspective(900px) rotateY(0deg) scale(1)`, opacity: 1, offset: .85 },
+      { transform: `${center(w)} perspective(900px) rotateY(0deg) scale(.8)`, opacity: 0 }], { duration: 6000, easing: "cubic-bezier(.2,.9,.3,1)" });
+    rain(["💀", "🚬", "🖤"], 34, false, [30, 52]);
+    confetti(70, ["#ffd34d", "#ffb020", "#fff1b8", "#e0442f"]);
+  }
 }
 
 // Bağış uyarısı (overlay'de büyük kutu)
