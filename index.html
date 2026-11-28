@@ -98,6 +98,9 @@
   .modtools button { border: 1px solid var(--border); background: rgba(10,12,20,.95); color: var(--text); border-radius: 8px; padding: 3px 8px; cursor: pointer; font-size: 13px; }
   .modtools button:hover { background: #2a2f45; }
   .sys { text-align: center; color: var(--muted); font-size: 13px; }
+  .fxinfo { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 13px; color: #c9a7ff;
+    padding: 4px 10px; border-radius: 999px; background: rgba(176,124,255,.08); border: 1px dashed rgba(176,124,255,.4); align-self: center; animation: pop .25s ease-out; }
+  .fxinfo img { width: 22px; height: 22px; object-fit: cover; border-radius: 6px; }
   @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
   .composer { position: relative; }
@@ -224,7 +227,7 @@ import {
   banUser, BAN_FOREVER, watchWallet, earn, spend, EARN,
   renderMessage, playEffect, isNew, stickerEl,
   ROLES, STICKERS, EFFECTS, CUR_WORDS, COOLDOWN, MUTE_MINUTES, SHARED_CSS, claimMod
-} from "./common.js";
+} from "./common.js?v=4";
 
 document.head.insertAdjacentHTML("beforeend", `<style>${SHARED_CSS}</style>`);
 const $ = id => document.getElementById(id);
@@ -315,7 +318,17 @@ function renderMutedList() {
 const box = $("messages");
 const els = new Map();
 listen(m => {
-  if (m.kind === "fx") return;   // efektler sadece OBS ekranında oynar, sohbette görünmez
+  if (m.kind === "fx") {          // efekt OBS'de oynar; sohbette sadece küçük bir bilgi satırı çıkar
+    const fx = EFFECTS[m.text];
+    const line = document.createElement("div");
+    line.className = "fxinfo"; line.dataset.id = m.id;
+    line.textContent = `✨ ${m.name} → ${fx ? fx.label : m.text} efekti gönderdi`;
+    if (fx && fx.img) { const i = document.createElement("img"); i.src = fx.img; line.prepend(i); }
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.append(line); els.set(m.id, line);
+    if (atBottom) box.scrollTop = box.scrollHeight;
+    return;
+  }
   const div = renderMessage(m);
   if (m.name === nick) div.classList.add("me");
   // Moderatör araçları
