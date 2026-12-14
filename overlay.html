@@ -54,8 +54,8 @@
   .b-name { font-size: 38px; font-weight: 800; line-height: 1.15; }
   .b-reason { font-size: 22px; margin-top: 4px; }
   .b-by { font-size: 14px; opacity: .8; margin-top: 4px; }
-  /* Son Skandal: ortalanmış düz yazı. Yerini ?skandalx=..&skandaly=.. (yüzde), boyutunu ?skandalboyut=.. ile değiştir */
-  #skandal { position: absolute; left: var(--sx, 50%); top: var(--sy, 50%); transform: translate(-50%, -50%); width: max-content; max-width: 40vw;
+  /* Son Skandal: varsayılan olarak ekranın üstünde ortalı. Yerini ?skandalx=..&skandaly=.. (yüzde), boyutunu ?skandalboyut=.. ile değiştir */
+  #skandal { position: absolute; left: var(--sx, 50%); top: var(--sy, 3%); transform: translateX(-50%); width: max-content; max-width: 80vw;
     text-align: center; color: #fff; font-weight: 800; font-size: var(--sfs2, 26px); line-height: 1.25; letter-spacing: .5px;
     text-shadow: 0 0 3px #000, 0 0 3px #000, 2px 2px 3px #000; }
   #skandal.hidden { display: none; }
@@ -88,7 +88,11 @@ function banCard(m) {
 document.head.insertAdjacentHTML("beforeend", `<style>${SHARED_CSS}</style>`);
 const params = new URLSearchParams(location.search);
 const MAX = Number(params.get("max")) || 12;              // ekranda en fazla kaç mesaj
-const LIFE = (Number(params.get("sure")) || 60) * 1000;    // kaç saniye sonra kaybolsun (0 = kaybolmasın)
+const LIFE = (Number(params.get("sure")) || 30) * 1000;    // kaç saniye sonra kaybolsun
+// ?sadece=skandal → bu kaynakta SADECE Son Skandal görünür;  ?skandal=0 → bu kaynakta Son Skandal görünmez
+const ONLY_SK = params.get("sadece") === "skandal";
+const NO_SK = params.get("skandal") === "0";
+if (ONLY_SK) for (const id of ["chat", "poll", "donations"]) document.getElementById(id).remove();
 if (params.get("boyut")) document.documentElement.style.setProperty("--fs", params.get("boyut") + "px");
 if (params.get("genislik")) document.documentElement.style.setProperty("--w", params.get("genislik") + "px");
 const chat = document.getElementById("chat");
@@ -100,7 +104,7 @@ if (params.get("skandalboyut")) document.documentElement.style.setProperty("--sf
 const skEl = document.getElementById("skandal");
 const skTxt = document.getElementById("skandalTxt");
 let skFirst = true, skTimer = null, skFresh = null;
-watchSkandal(t => {
+if (!NO_SK) watchSkandal(t => {
   clearInterval(skTimer); clearTimeout(skFresh);
   skEl.classList.toggle("hidden", !t);
   if (!t) return;
@@ -130,7 +134,7 @@ function nextDonation() {
   setTimeout(() => { card.classList.add("leave"); setTimeout(() => { card.remove(); dBusy = false; nextDonation(); }, 500); }, 8000);
 }
 
-listen(m => {
+if (!ONLY_SK) listen(m => {
   if (m.kind === "fx") { if (isNew(m)) playEffect(m.text); return; }   // efektler sohbette yazmaz
   if ((m.kind === "donate" || m.kind === "ban") && isNew(m)) { dq.push(m); nextDonation(); }
   const div = renderMessage(m, { iconOnly: true });
@@ -145,7 +149,7 @@ listen(m => {
 // ---------- Anket ----------
 const pollEl = document.getElementById("poll");
 let poll = null, votes = {}, stopVotes = null, hideTimer = null;
-watchPoll(p => {
+if (!ONLY_SK) watchPoll(p => {
   poll = p;
   if (stopVotes) { stopVotes(); stopVotes = null; }
   votes = {};
@@ -177,7 +181,7 @@ function drawPoll() {
   chat.style.maxHeight = `calc(100vh - ${pollEl.offsetHeight + 54}px)`;   // sohbet anketin altına sığsın
   if (over) hideTimer = setTimeout(() => { pollEl.classList.add("hidden"); chat.style.maxHeight = ""; }, 30000);  // bitince 30 sn kalır
 }
-setInterval(() => {
+if (!ONLY_SK) setInterval(() => {
   if (!poll) return;
   const over = pollOver(poll);
   if (!over && poll.ends) drawPoll();                                              // geri sayım
