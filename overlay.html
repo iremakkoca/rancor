@@ -54,20 +54,24 @@
   .b-name { font-size: 38px; font-weight: 800; line-height: 1.15; }
   .b-reason { font-size: 22px; margin-top: 4px; }
   .b-by { font-size: 14px; opacity: .8; margin-top: 4px; }
-  /* Son Skandal: ekranın ortasında düz yazı. Yerini ?skandalx=..&skandaly=.. (yüzde) ile değiştirebilirsin */
-  #skandal { position: absolute; left: var(--sx, 50%); top: var(--sy, 50%); transform: translateY(-50%); max-width: 32vw;
-    color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 2px 2px 3px #000; }
+  /* Son Skandal: ortalanmış düz yazı. Yerini ?skandalx=..&skandaly=.. (yüzde), boyutunu ?skandalboyut=.. ile değiştir */
+  #skandal { position: absolute; left: var(--sx, 50%); top: var(--sy, 50%); transform: translate(-50%, -50%); width: max-content; max-width: 40vw;
+    text-align: center; color: #fff; font-weight: 800; font-size: var(--sfs2, 26px); line-height: 1.25; letter-spacing: .5px;
+    text-shadow: 0 0 3px #000, 0 0 3px #000, 2px 2px 3px #000; }
   #skandal.hidden { display: none; }
-  #skandal .s-h { font-size: var(--sfs1, 22px); font-weight: 800; letter-spacing: 1px; }
-  #skandalTxt { font-size: var(--sfs2, 30px); font-weight: 800; line-height: 1.2; word-wrap: break-word; }
-  #skandal.new { animation: sNew .6s ease-out; }
-  @keyframes sNew { from { opacity: 0; transform: translateY(-50%) translateX(20px); } to { opacity: 1; transform: translateY(-50%); } }
+  #skandalTxt::after { content: "▌"; opacity: 0; }
+  #skandal.typing #skandalTxt::after { opacity: 1; animation: blink .5s steps(1) infinite; }
+  #sonDakika { display: inline-block; font-size: .55em; letter-spacing: 2px; padding: 2px 10px; margin-bottom: 6px; border-radius: 4px;
+    background: #e30a17; text-shadow: none; box-shadow: 0 0 14px rgba(227,10,23,.7); visibility: hidden; }
+  #skandal.fresh #sonDakika { visibility: visible; animation: pulse .8s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes pulse { 50% { opacity: .35; } }
   @keyframes dIn { from { opacity: 0; transform: scale(.4) translateY(-40px); } to { opacity: 1; transform: none; } }
   @keyframes dOut { to { opacity: 0; transform: scale(.8) translateY(-30px); } }
 </style>
 </head>
 <body>
-<div id="skandal" class="hidden"><div class="s-h">SON SKANDAL:</div><div id="skandalTxt"></div></div>
+<div id="skandal" class="hidden"><div id="sonDakika">🚨 SON DAKİKA</div><div id="skandalTxt"></div></div>
 <div id="donations"></div>
 <div id="poll" class="hidden"></div>
 <div id="chat"></div>
@@ -94,10 +98,23 @@ if (params.get("skandalx")) document.documentElement.style.setProperty("--sx", p
 if (params.get("skandaly")) document.documentElement.style.setProperty("--sy", params.get("skandaly") + "%");
 if (params.get("skandalboyut")) document.documentElement.style.setProperty("--sfs2", params.get("skandalboyut") + "px");
 const skEl = document.getElementById("skandal");
+const skTxt = document.getElementById("skandalTxt");
+let skFirst = true, skTimer = null, skFresh = null;
 watchSkandal(t => {
-  document.getElementById("skandalTxt").textContent = t;
+  clearInterval(skTimer); clearTimeout(skFresh);
   skEl.classList.toggle("hidden", !t);
-  skEl.classList.remove("new"); void skEl.offsetWidth; skEl.classList.add("new");
+  if (!t) return;
+  const full = "SON SKANDAL - " + t.toLocaleUpperCase("tr-TR");
+  if (skFirst) { skFirst = false; skTxt.textContent = full; return; }   // sayfa açılınca efekt yok
+  // Yeni skandal: "SON DAKİKA" yanıp söner + daktilo efektiyle yazılır
+  skEl.classList.add("fresh", "typing");
+  let i = 0;
+  skTxt.textContent = "";
+  skTimer = setInterval(() => {
+    skTxt.textContent = full.slice(0, ++i);
+    if (i >= full.length) { clearInterval(skTimer); skEl.classList.remove("typing"); }
+  }, 45);
+  skFresh = setTimeout(() => skEl.classList.remove("fresh"), 8000);
 });
 const dbox = document.getElementById("donations");
 
