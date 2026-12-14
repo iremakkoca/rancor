@@ -54,16 +54,25 @@
   .b-name { font-size: 38px; font-weight: 800; line-height: 1.15; }
   .b-reason { font-size: 22px; margin-top: 4px; }
   .b-by { font-size: 14px; opacity: .8; margin-top: 4px; }
+  /* Son Skandal: ekranın ortasında düz yazı. Yerini ?skandalx=..&skandaly=.. (yüzde) ile değiştirebilirsin */
+  #skandal { position: absolute; left: var(--sx, 50%); top: var(--sy, 50%); transform: translateY(-50%); max-width: 32vw;
+    color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 2px 2px 3px #000; }
+  #skandal.hidden { display: none; }
+  #skandal .s-h { font-size: var(--sfs1, 22px); font-weight: 800; letter-spacing: 1px; }
+  #skandalTxt { font-size: var(--sfs2, 30px); font-weight: 800; line-height: 1.2; word-wrap: break-word; }
+  #skandal.new { animation: sNew .6s ease-out; }
+  @keyframes sNew { from { opacity: 0; transform: translateY(-50%) translateX(20px); } to { opacity: 1; transform: translateY(-50%); } }
   @keyframes dIn { from { opacity: 0; transform: scale(.4) translateY(-40px); } to { opacity: 1; transform: none; } }
   @keyframes dOut { to { opacity: 0; transform: scale(.8) translateY(-30px); } }
 </style>
 </head>
 <body>
+<div id="skandal" class="hidden"><div class="s-h">SON SKANDAL:</div><div id="skandalTxt"></div></div>
 <div id="donations"></div>
 <div id="poll" class="hidden"></div>
 <div id="chat"></div>
 <script type="module">
-import { listen, renderMessage, playEffect, donationCard, isNew, SHARED_CSS, watchPoll, watchVotes, tally, pollOver, serverNow } from "./common.js?v=5";
+import { listen, renderMessage, playEffect, donationCard, isNew, SHARED_CSS, watchPoll, watchVotes, tally, pollOver, serverNow, watchSkandal } from "./common.js?v=6";
 
 function banCard(m) {
   const box = document.createElement("div"); box.className = "bancard";
@@ -79,6 +88,17 @@ const LIFE = (Number(params.get("sure")) || 60) * 1000;    // kaç saniye sonra 
 if (params.get("boyut")) document.documentElement.style.setProperty("--fs", params.get("boyut") + "px");
 if (params.get("genislik")) document.documentElement.style.setProperty("--w", params.get("genislik") + "px");
 const chat = document.getElementById("chat");
+
+// ---------- Son Skandal ----------
+if (params.get("skandalx")) document.documentElement.style.setProperty("--sx", params.get("skandalx") + "%");
+if (params.get("skandaly")) document.documentElement.style.setProperty("--sy", params.get("skandaly") + "%");
+if (params.get("skandalboyut")) document.documentElement.style.setProperty("--sfs2", params.get("skandalboyut") + "px");
+const skEl = document.getElementById("skandal");
+watchSkandal(t => {
+  document.getElementById("skandalTxt").textContent = t;
+  skEl.classList.toggle("hidden", !t);
+  skEl.classList.remove("new"); void skEl.offsetWidth; skEl.classList.add("new");
+});
 const dbox = document.getElementById("donations");
 
 // Bağışlar sırayla gösterilir

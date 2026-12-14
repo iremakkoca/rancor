@@ -23,7 +23,10 @@ export const ROLES = {
   koruma: { label: "Koruma",    icon: "🛡️", color: "#b9c4d4" },
   asker:  { label: "Asker",     icon: "🪖", color: "#7bd06a" },
   disci:  { label: "Dişçi",     icon: "🦷", color: "#7fe3e0" },
+  ask:    { label: "Hayatımın Anlamı", icon: "💘", color: "#ff4fa3" },   // Sude: moderatör yetkileri + Son Skandal
 };
+// Şifreyle girilen (moderatör yetkili) roller
+export const PRIV_ROLES = ["mod", "ask"];
 // Resimli çıkartmalar: büyük harfli kimlikler
 export const IMG_STICKERS = { RANCOR: "rancor-logo.png", ORBIT: "orbitrary-icon.png" };
 export const STICKERS = ["RANCOR", "ORBIT", "😂", "🔥", "💀", "😭", "👍", "❤️", "🤡", "🎉", "👑", "🦖", "😎", "🤝", "🫡", "GG", "EZ", "F"];
@@ -76,6 +79,10 @@ export const unmuteUser = name => remove(ref(db, "mutes/" + muteKey(name)));
 export const watchMutes = cb => onValue(ref(db, "mutes"), s => cb(s.val() || {}));
 export const BAN_FOREVER = 32503680000000; // yıl 3000
 export const banUser = name => set(ref(db, "mutes/" + muteKey(name)), BAN_FOREVER);
+
+// ---------- Son Skandal (sadece "Hayatımın Anlamı" rolü yazabilir; şifre Firebase kuralında) ----------
+export const watchSkandal = cb => onValue(ref(db, "skandal/text"), s => cb(s.val() || ""));
+export const setSkandal = (text, pw) => set(ref(db, "skandal"), { k: pw, text });
 
 // ---------- Anket ----------
 const pollRef = ref(db, "poll");

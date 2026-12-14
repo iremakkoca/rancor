@@ -45,7 +45,7 @@
     background: rgba(0,0,0,.35); color: var(--text); font: inherit; font-size: 16px; outline: none; transition: border .2s;
   }
   .field:focus { border-color: var(--blue); }
-  .roles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .role {
     padding: 12px 4px 10px; border-radius: 14px; border: 2px solid var(--border); background: rgba(0,0,0,.3);
     cursor: pointer; transition: transform .15s, border-color .2s, background .2s; color: var(--text);
@@ -194,6 +194,13 @@
     <button id="ttsChip" class="chip" title="Mesajları sırayla sesli okur">🔇 Sesli okuma kapalı</button>
     <button id="changeNick" class="chip">✏️ Profil</button>
   </div>
+  <div id="skandalBar" class="modbar hidden">
+    💘 Son Skandal:
+    <input id="skandalText" class="field" maxlength="120" placeholder="Yeni skandalı yaz…" style="flex:1; min-width:160px; margin:0; padding:6px 10px;">
+    <button id="skandalSave" class="chip">Yayına koy</button>
+    <button id="skandalClear" class="chip">Kaldır</button>
+    <span id="skandalMsg"></span>
+  </div>
   <div id="modBar" class="modbar hidden">
     🔨 Moderatör: mesajın üstüne gel → 🗑 sil · 🔇 5 dk sustur · ⛔ banla (sebep yayında görünür)
     <span class="spacer"></span>
@@ -254,8 +261,9 @@ import {
   banUser, BAN_FOREVER, watchWallet, earn, spend, EARN,
   watchPoll, watchVotes, startPoll, closePoll, removePoll, castVote, tally, pollOver,
   renderMessage, playEffect, isNew, stickerEl,
-  ROLES, STICKERS, EFFECTS, CUR_WORDS, COOLDOWN, MUTE_MINUTES, SHARED_CSS, claimMod
-} from "./common.js?v=5";
+  ROLES, STICKERS, EFFECTS, CUR_WORDS, COOLDOWN, MUTE_MINUTES, SHARED_CSS, claimMod,
+  PRIV_ROLES, watchSkandal, setSkandal
+} from "./common.js?v=6";
 
 document.head.insertAdjacentHTML("beforeend", `<style>${SHARED_CSS}</style>`);
 const $ = id => document.getElementById(id);
@@ -266,7 +274,8 @@ const store = {
 let nick = store.get("rancor_nick", "");
 let role = store.get("rancor_role", "fan");
 let isMod = store.get("rancor_mod_ok", "") === "1";
-if (!ROLES[role] || (role === "mod" && !isMod)) role = "fan";
+const isPriv = r => PRIV_ROLES.includes(r);
+if (!ROLES[role] || (isPriv(role) && !isMod)) role = "fan";
 
 // ---------- Rol seçimi ----------
 for (const [key, r] of Object.entries(ROLES)) {
@@ -281,7 +290,8 @@ for (const [key, r] of Object.entries(ROLES)) {
 }
 function markRole() {
   document.querySelectorAll(".role").forEach(b => b.classList.toggle("sel", b.dataset.role === role));
-  $("modPassWrap").classList.toggle("hidden", role !== "mod" || (isMod && $("nick").value.trim() === nick));
+  $("modPassWrap").classList.toggle("hidden", !isPriv(role) || (isMod && $("nick").value.trim() === nick && store.get("rancor_role", "") === role));
+  $("modPass").placeholder = role === "ask" ? "Hayatımın Anlamı şifresi" : "Moderatör şifresi";
 }
 markRole();
 
@@ -289,14 +299,16 @@ async function enter() {
   $("enterErr").textContent = "";
   const newNick = $("nick").value.trim().slice(0, 24);
   if (!newNick) return;
-  if (role === "mod" && (!isMod || newNick !== nick)) {
+  if (isPriv(role) && (!isMod || newNick !== nick || store.get("rancor_role", "") !== role)) {
     // Şifre Firebase kurallarında kontrol edilir; yanlışsa yazma reddedilir
     try { await claimMod(newNick, $("modPass").value); }
-    catch { $("enterErr").textContent = "Moderatör şifresi yanlış."; isMod = false; store.set("rancor_mod_ok", ""); markRole(); return; }
+    catch { $("enterErr").textContent = "Şifre yanlış."; isMod = false; store.set("rancor_mod_ok", ""); markRole(); return; }
     isMod = true; store.set("rancor_mod_ok", "1");
+    if (role === "ask") store.set("rancor_ask_pw", $("modPass").value);
   }
   nick = newNick;
-  if (role !== "mod") { isMod = false; store.set("rancor_mod_ok", ""); }
+  if (!isPriv(role)) { isMod = false; store.set("rancor_mod_ok", ""); }
+  $("skandalBar").classList.toggle("hidden", role !== "ask");
   store.set("rancor_nick", nick); store.set("rancor_role", role);
   const r = ROLES[role];
   $("who").textContent = `${r.icon} ${r.label} · ${nick}`;
@@ -315,6 +327,19 @@ $("nick").value = nick;
 $("enterForm").addEventListener("submit", e => { e.preventDefault(); enter(); });
 $("nick").addEventListener("input", markRole);
 $("changeNick").onclick = () => { $("chatView").classList.add("hidden"); $("welcome").classList.remove("hidden"); markRole(); $("nick").focus(); };
+
+// ---------- Son Skandal (sadece Hayatımın Anlamı) ----------
+let skandalNow = "";
+watchSkandal(t => { skandalNow = t; if (document.activeElement !== $("skandalText")) $("skandalText").value = t; });
+async function saveSkandal(text) {
+  $("skandalMsg").textContent = "";
+  try { await setSkandal(text.trim().slice(0, 120), store.get("rancor_ask_pw", "")); $("skandalMsg").textContent = "✔ yayında"; }
+  catch { $("skandalMsg").textContent = "❌ kaydedilemedi (şifre/kural)"; }
+  setTimeout(() => $("skandalMsg").textContent = "", 3000);
+}
+$("skandalSave").onclick = () => saveSkandal($("skandalText").value);
+$("skandalText").addEventListener("keydown", e => { if (e.key === "Enter") saveSkandal($("skandalText").value); });
+$("skandalClear").onclick = () => { $("skandalText").value = ""; saveSkandal(""); };
 
 // ---------- Susturma ----------
 let mutes = {};
