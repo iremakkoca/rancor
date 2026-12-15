@@ -330,7 +330,14 @@ $("changeNick").onclick = () => { $("chatView").classList.add("hidden"); $("welc
 
 // ---------- Son Skandal (sadece Hayatımın Anlamı) ----------
 let skandalNow = "";
-watchSkandal(t => { skandalNow = t; if (document.activeElement !== $("skandalText")) $("skandalText").value = t; });
+let skandalFirst = true;
+watchSkandal(t => {
+  // Yeni skandal gelince (sayfa ilk açıldığında değil) sesli okuma açıksa okunur
+  if (!skandalFirst && t && t !== skandalNow) enqueue({ kind: "skandal", text: t });
+  skandalFirst = false;
+  skandalNow = t;
+  if (document.activeElement !== $("skandalText")) $("skandalText").value = t;
+});
 async function saveSkandal(text) {
   $("skandalMsg").textContent = "";
   try { await setSkandal(text.trim().slice(0, 120), store.get("rancor_ask_pw", "")); $("skandalMsg").textContent = "✔ yayında"; }
@@ -646,6 +653,7 @@ if ("speechSynthesis" in window) { speechSynthesis.onvoiceschanged = loadVoices;
 function enqueue(m) { if (ttsOn) { queue.push(m); next(); } }
 function sayText(m) {
   if (m.kind === "donate") return `${m.name} ${m.amount} ${CUR_WORDS[m.cur] || "lira"} bağışladı. ${m.text}`;
+  if (m.kind === "skandal") return `Son dakika! Son skandal: ${m.text}`;
   if (m.kind === "poll") return `Yeni anket: ${m.text}. Siteden oy verebilirsiniz.`;
   if (m.kind === "ban") return `${m.target} ${m.dur ? m.dur + " dakika susturuldu" : "banlandı"}. Sebep: ${m.text}`;
   return $("sayName").checked ? `${m.name} demiş ki: ${m.text}` : m.text;
